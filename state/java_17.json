@@ -17,7 +17,7 @@
   "source_repo": "https://github.com/openjdk/jdk17u",
   "inputs_digest": "sha256:033fd29cd07c196c05040b2b601fe5d09c85d8010ee3bdae61ea6e1dceb7c8eb",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 46198278480,
+  "gate_run_id": 46269156381,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -40,7 +40,7 @@
   "built_at": "2026-11-28T22:51:11Z",
   "published_at": "2026-11-28T23:03:32Z",
   "latency_hours": 311.1,
-  "checked_at": "2026-11-28T23:03:32Z",
+  "checked_at": "2026-11-29T14:02:45Z",
   "packages": {
     "aarch64": [
       "alsa-lib=1.2.16.1-r6",

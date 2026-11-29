@@ -17,7 +17,7 @@
   "source_repo": "https://github.com/openjdk/jdk11u",
   "inputs_digest": "sha256:6486164b1664f19a0b866b75c0b9311d83a425180ebf3135ca79ab0e2ca78774",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 46198278480,
+  "gate_run_id": 46269156381,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -40,7 +40,7 @@
   "built_at": "2026-11-28T22:50:26Z",
   "published_at": "2026-11-28T23:04:05Z",
   "latency_hours": 266.8,
-  "checked_at": "2026-11-28T23:04:05Z",
+  "checked_at": "2026-11-29T14:01:14Z",
   "packages": {
     "aarch64": [
       "alsa-lib=1.2.16.1-r6",

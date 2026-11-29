@@ -17,7 +17,7 @@
   "source_repo": "https://github.com/openjdk/jdk25u",
   "inputs_digest": "sha256:ab177d1dd9a207409dd484ab135c6936be080b311a1f9f82ffb0ba71762a5c3b",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 46198278480,
+  "gate_run_id": 46269156381,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -40,7 +40,7 @@
   "built_at": "2026-11-28T22:52:15Z",
   "published_at": "2026-11-28T23:04:35Z",
   "latency_hours": 311.2,
-  "checked_at": "2026-11-28T23:04:35Z",
+  "checked_at": "2026-11-29T14:02:01Z",
   "packages": {
     "aarch64": [
       "alsa-lib=1.2.16.1-r6",
