@@ -24,9 +24,11 @@ export SOURCE_DATE_EPOCH
 
 # Local rehearsals against an http registry on localhost set
 # CTYL_INSECURE_REGISTRY=1; cosign then signs with CTYL_COSIGN_KEY instead of
-# keyless GitHub OIDC, and verifies with its public half
+# keyless CI OIDC, and verifies with its public half
 # (CTYL_COSIGN_PUBLIC_KEY, default: the key path with .key replaced by .pub).
-# Neither is used in CI, where CTYL_SIGNER_IDENTITY names the release signer.
+# Neither is used in CI, where CTYL_SIGNER_IDENTITY names the release signer
+# and CTYL_SIGNER_ISSUER its OIDC issuer (GitHub Actions unless set).
+signer_issuer=${CTYL_SIGNER_ISSUER:-https://token.actions.githubusercontent.com}
 skopeo_tls=()
 cosign_registry_args=()
 if [[ ${CTYL_INSECURE_REGISTRY:-} == 1 ]]; then
@@ -37,14 +39,24 @@ cosign_args=("${cosign_registry_args[@]}")
 cosign_verify_args=()
 if [[ -n ${CTYL_SIGNER_IDENTITY:-} ]]; then
   cosign_verify_args=("${cosign_registry_args[@]}" --certificate-identity-regexp "$CTYL_SIGNER_IDENTITY"
-    --certificate-oidc-issuer https://token.actions.githubusercontent.com)
+    --certificate-oidc-issuer "$signer_issuer")
 fi
 if [[ -n ${CTYL_COSIGN_KEY:-} ]]; then
   cosign_args+=(--key "$CTYL_COSIGN_KEY" --signing-config "${CTYL_COSIGN_SIGNING_CONFIG:?offline signing config}")
   [[ -n ${CTYL_SIGNER_IDENTITY:-} ]] || cosign_verify_args=("${cosign_registry_args[@]}"
     --key "${CTYL_COSIGN_PUBLIC_KEY:-${CTYL_COSIGN_KEY%.key}.pub}" --insecure-ignore-tlog=true)
 fi
-gate_type="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-local/ctyl}/attestations/security-gate/v1"
+project_url=${CI_PROJECT_URL:-${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-local/ctyl}}
+gate_type="$project_url/attestations/security-gate/v1"
+
+# Orders releases for promotion; a re-run or retried job keeps it.
+ci_run_id=${GITHUB_RUN_ID:-${CI_PIPELINE_ID:-0}}
+
+# Where scripts write key=value results for later CI steps.
+step_output=${GITHUB_OUTPUT:-${CTYL_STEP_OUTPUT:-/dev/stdout}}
+
+bot_git_identity=(-c "user.name=${CTYL_BOT_NAME:-github-actions[bot]}"
+  -c "user.email=${CTYL_BOT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}")
 
 signer_configured() { [[ ${#cosign_verify_args[@]} -gt 0 ]]; }
 

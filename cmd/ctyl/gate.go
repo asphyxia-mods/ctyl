@@ -519,6 +519,18 @@ func displayTime(ts string) string {
 	return t.UTC().Format("2006-01-02 15:04 UTC")
 }
 
+// releaseStateURL is the web view of the release-state branch of the
+// project that publishes image, or "" for registries of unknown forges.
+func releaseStateURL(image string) string {
+	if repo, ok := strings.CutPrefix(image, "ghcr.io/"); ok {
+		return fmt.Sprintf("https://github.com/%s/tree/release-state", repo)
+	}
+	if project, ok := strings.CutPrefix(image, "registry.gitlab.com/"); ok {
+		return fmt.Sprintf("https://gitlab.com/%s/-/tree/release-state", project)
+	}
+	return ""
+}
+
 // readmeStatus renders the README section from the release state only, so
 // it changes exactly when the recorded state changes.
 func readmeStatus(p *policy.Policy, states []State, image string) string {
@@ -532,8 +544,8 @@ func readmeStatus(p *policy.Policy, states []State, image string) string {
 	}
 	var b strings.Builder
 	stateLink := "`release-state` branch"
-	if repo, ok := strings.CutPrefix(image, "ghcr.io/"); ok {
-		stateLink = fmt.Sprintf("[`release-state`](https://github.com/%s/tree/release-state) branch", repo)
+	if url := releaseStateURL(image); url != "" {
+		stateLink = fmt.Sprintf("[`release-state`](%s) branch", url)
 	}
 	fmt.Fprintf(&b, "_Generated from the %s by the release pipeline. Last publication: %s._\n\n", stateLink, displayTime(latest))
 	fmt.Fprintln(&b, "| Image | Java (release date) | Status | Change since previous image | Container built | Image published | Digest |")

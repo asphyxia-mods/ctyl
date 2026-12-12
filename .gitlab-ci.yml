@@ -1,17 +1,174 @@
-# You can override the included template(s) by including variable overrides
-# SAST customization: https://docs.gitlab.com/user/application_security/sast/#available-cicd-variables
-# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure/
-# Dependency Scanning customization: https://docs.gitlab.com/user/application_security/dependency_scanning/dependency_scanning_sbom/#customizing-analyzer-behavior
-# Container Scanning customization: https://docs.gitlab.com/user/application_security/container_scanning/#customizing-analyzer-behavior
-# Note that environment variables can be set in several places
-# See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
-stages:
-- test
-- secret-detection
+# GitLab CI. GitLab counterpart of .github/workflows/{ci,watch}.yml, plus
+# GitLab's SAST and Secret Detection. Setup: docs/gitlab-ci.md.
+#
+# ci     merge requests and branch pushes: unit tests, fuzzing, policy
+#        validation, the security-gate regression, then the full build →
+#        image test → Minecraft pipeline without publication.
+# watch  default branch only. Hourly and daily schedules (daily sets
+#        CTYL_FORCE=true), "Run pipeline", trigger/API calls and pushes that
+#        change image inputs: plan, then build/test/publish what changed.
+#
+# ctyl jobs run on the self-hosted `ctyl` runner; templates in ci/gitlab/.
+# The SAST and Secret Detection jobs are untagged.
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - local: ci/gitlab/common.yml
+
+stages: [test, secret-detection, plan, release]
+
+variables:
+  CTYL_LINES:
+    value: ""
+    description: "watch: Java majors to consider, comma-separated (empty = all supported)"
+  CTYL_FORCE:
+    value: "false"
+    options: ["false", "true"]
+    description: "watch: rebuild even if inputs are unchanged"
+  CTYL_PREFER_FRESH:
+    value: "false"
+    options: ["false", "true"]
+    description: "watch: prefer vendor builds that contain the newest upstream GA (emergency)"
+  CTYL_REASON:
+    value: ""
+    description: "watch: recorded with the release state"
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      variables: { CTYL_MODE: ci }
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables: { CTYL_MODE: watch }
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|trigger|api)$/ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables: { CTYL_MODE: watch, SAST_DISABLED: "true", SECRET_DETECTION_DISABLED: "true" }
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - images/**/*
+        - melange/**/*
+        - policy/**/*
+        - keys/**/*
+        - cmd/**/*
+        - internal/**/*
+        - scripts/**/*
+        - go.mod
+        - go.sum
+        - .gitlab-ci.yml
+        - ci/gitlab/**/*
+      variables: { CTYL_MODE: watch }
+    # The release pipeline's own commits (README status) start nothing.
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: never
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "release-state"
+      variables: { CTYL_MODE: ci }
+
 sast:
   stage: test
-include:
-- template: Security/SAST.gitlab-ci.yml
-- template: Security/Secret-Detection.gitlab-ci.yml
+
 secret_detection:
   stage: secret-detection
+
+# --- ci ---------------------------------------------------------------------
+
+unit:
+  extends: .ctyl
+  stage: test
+  timeout: 30m
+  rules:
+    - if: $CTYL_MODE == "ci"
+  script:
+    - test -z "$(gofmt -l cmd internal tests)" || { gofmt -l cmd internal tests; exit 1; }
+    - go vet ./...
+    - CTYL_NETWORK_TESTS=1 go test -count=1 -race ./internal/... ./cmd/...
+    - go test -run XXX -fuzz FuzzParse -fuzztime 90s ./internal/startup/
+    - shellcheck -x scripts/*.sh tests/security/*.sh
+    - go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+    - ctyl lines
+    - ctyl lines | jq -c '[.[] | {major, prefer_fresh: false}]' > lines.json
+    - scripts/gitlab-pipeline.sh lines.json false ci > child-pipeline.yml
+  artifacts:
+    expire_in: 7 days
+    paths: [child-pipeline.yml]
+
+security-regression:
+  extends: .ctyl
+  stage: test
+  timeout: 45m
+  rules:
+    - if: $CTYL_MODE == "ci"
+  script:
+    - tests/security/regression.sh
+
+pipeline:
+  stage: release
+  needs: [unit]
+  rules:
+    - if: $CTYL_MODE == "ci"
+  trigger:
+    include:
+      - artifact: child-pipeline.yml
+        job: unit
+    strategy: depend
+    forward:
+      yaml_variables: false
+
+# --- watch ------------------------------------------------------------------
+
+plan:
+  extends: .ctyl
+  stage: plan
+  timeout: 20m
+  rules:
+    - if: $CTYL_MODE == "watch"
+  script:
+    - scripts/plan.sh "$CTYL_REGISTRY_REPO" "$CTYL_LINES" "$CTYL_FORCE" > plan.json
+    - cat plan.json
+    - |
+      prefer=$([[ $CTYL_PREFER_FRESH == true ]] && echo true || echo false)
+      jq -c --argjson p "$prefer" '[.build[] | {major, prefer_fresh: (.prefer_fresh or $p)}]' plan.json > lines.json
+      reason="${CTYL_REASON:-$CI_PIPELINE_SOURCE}: $(jq -r '[.build[] | "\(.tag): \(.reasons | join("; "))"] | join(" | ")' plan.json | cut -c1-900)"
+      scripts/gitlab-pipeline.sh lines.json true "$reason" > child-pipeline.yml
+    - jq -r '.alerts[] | "ALERT: \(.)"' plan.json
+    - |
+      body=$(jq -r 'if (.alerts | length) > 0 then "Automated by the watch pipeline.\n\n" + (.alerts | map("- " + .) | join("\n")) else "" end' plan.json)
+      scripts/gitlab-issue.sh sync "Security status alerts" "$body"
+  artifacts:
+    expire_in: 30 days
+    paths: [plan.json, child-pipeline.yml]
+
+# Lines past their support date are no longer built, so the release pipeline
+# never records their new status; persist it here.
+retire:
+  extends: [.ctyl, .push-access]
+  stage: release
+  needs: [plan]
+  resource_group: release-state
+  timeout: 20m
+  rules:
+    - if: $CTYL_MODE == "watch"
+  script:
+    - |
+      if ! jq -e '.retire | length > 0' plan.json >/dev/null; then
+        echo "no line reached its support end"
+        exit 0
+      fi
+      mkdir -p no-new-state
+      scripts/record-state.sh no-new-state "$CTYL_REGISTRY_REPO" "security support ended"
+      scripts/update-readme.sh "$CTYL_REGISTRY_REPO"
+
+release:
+  stage: release
+  needs: [plan]
+  # One watch run at a time; a queued run waits instead of cancelling.
+  resource_group: watch
+  rules:
+    - if: $CTYL_MODE == "watch"
+  trigger:
+    include:
+      - artifact: child-pipeline.yml
+        job: plan
+    strategy: depend
+    forward:
+      yaml_variables: false

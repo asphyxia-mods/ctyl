@@ -6,7 +6,7 @@
 # check.
 #
 # Usage: scripts/publish.sh <selected.env> <registry-repo>
-# Writes digest=, tags=, already_published= to $GITHUB_OUTPUT when set.
+# Writes digest=, tags=, already_published= to the CI step output (see lib.sh).
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 env_file=${1:?selected.env}
 repo=${2:?registry repository, e.g. ghcr.io/owner/ctyl}
@@ -14,7 +14,7 @@ repo=${2:?registry repository, e.g. ghcr.io/owner/ctyl}
 source "$env_file"
 [[ -n ${SELECTED:-} ]] || { echo "no promotable candidate to publish" >&2; exit 3; }
 : "${ARCHS:?selected.env lacks ARCHS}" "${TAG:?}" "${IMAGE:?}" "${LOCK:?}" "${CONFIG:?}" "${ANNOTATIONS:?}" "${INDEX_DIGEST:?}"
-out=${GITHUB_OUTPUT:-/dev/stdout}
+out=$step_output
 d=$(dirname "$IMAGE")
 
 log "verifying package reproducibility"

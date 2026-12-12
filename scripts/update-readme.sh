@@ -22,7 +22,7 @@ for attempt in 1 2 3; do
     log "README status already current"
     exit 0
   fi
-  git -C "$tree" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+  git -C "$tree" "${bot_git_identity[@]}" \
     commit -q -m "docs(readme): refresh image status" -- README.md
   if git -C "$tree" push -q origin HEAD:main; then
     log "README status updated on main"

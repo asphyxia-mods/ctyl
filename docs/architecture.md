@@ -32,7 +32,7 @@
 | Wolfi resolution | `apko lock` in `watch.yml` and `scripts/build-line.sh` | the lock is the traceable record of every package |
 | Security policy | `policy/`, `internal/policy` | lines, distributions, advisories, overrides, gate settings |
 | Gate and hygiene | `cmd/ctyl gate`, `cmd/ctyl hygiene`, `internal/ociimage` | read the built tarball directly; no container runtime needed |
-| Orchestration | `scripts/*.sh`, `.github/workflows/*` | build → test → publish → record |
+| Orchestration | `scripts/*.sh`, `.github/workflows/*`, `.gitlab-ci.yml` + `ci/gitlab/*` | build → test → publish → record |
 | Tests | `internal/**/*_test.go`, `tests/imagetest`, `tests/minecraft`, `tests/security` | `tests/harness` speaks the Docker API like Wings |
 | Deployment | `cmd/ctyl-deploy`, `internal/deploy` | Pterodactyl and Calagopus client APIs; Docker on the node |
 

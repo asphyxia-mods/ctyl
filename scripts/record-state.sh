@@ -16,7 +16,7 @@ ensure_ctyl
 work=$(mktemp -d)
 if git ls-remote --exit-code --heads origin release-state >/dev/null 2>&1; then
   git fetch -q origin release-state
-  git worktree add -q "$work" origin/release-state
+  git worktree add -q --detach "$work" FETCH_HEAD
   git -C "$work" switch -q -c release-state-update
 else
   git worktree add -q --detach "$work"
@@ -58,7 +58,7 @@ if git diff --cached --quiet; then
   log "release state unchanged"
   exit 0
 fi
-git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+git "${bot_git_identity[@]}" \
   commit -q -m "release state: ${reason:-update}"
 git push -q origin HEAD:release-state
 log "release-state updated"

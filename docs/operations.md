@@ -1,5 +1,8 @@
 # Maintainer operations
 
+This page describes the GitHub Actions setup. For GitLab CI on the
+self-hosted runner, see [gitlab-ci.md](gitlab-ci.md).
+
 ## One-time repository setup
 
 Done for `asphyxia-mods/ctyl`. To set up a fork, follow the same steps:

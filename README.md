@@ -190,6 +190,7 @@ keys/             pinned Wolfi, Corretto, Adoptium keys
 scripts/          build, publish, attest, promote, record
 tests/            image tests, Minecraft tests, security regression, Docker harness, probe
 .github/          watch (discovery) → pipeline (build/test/publish) ← ci (PRs)
+.gitlab-ci.yml    the same on GitLab CI, self-hosted runner (ci/gitlab/, docs/gitlab-ci.md)
 ```
 
 ## Building locally

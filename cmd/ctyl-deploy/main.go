@@ -51,6 +51,7 @@ type stateFlags struct {
 	repo, stateURL, stateDir string
 	tags                     string
 	verifyIdentity           string
+	verifyIssuer             string
 }
 
 func (s *stateFlags) register(fs *flag.FlagSet) {
@@ -59,6 +60,7 @@ func (s *stateFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&s.stateDir, "state-dir", "", "local checkout of the release-state directory (alternative to --state-url)")
 	fs.StringVar(&s.tags, "tags", "java_8,java_11,java_17,java_21,java_25,java_27", "tags to consider")
 	fs.StringVar(&s.verifyIdentity, "verify-identity", "", "if set, run `cosign verify` with this certificate identity regexp before deploying")
+	fs.StringVar(&s.verifyIssuer, "verify-issuer", "https://token.actions.githubusercontent.com", "OIDC issuer of the signing certificate (https://gitlab.com for images published by GitLab CI)")
 }
 
 func (s *stateFlags) read(name string) ([]byte, error) {
@@ -113,7 +115,7 @@ func (s *stateFlags) load() (map[string]deploy.Target, []deploy.HistoryRecord, e
 		}
 		if s.verifyIdentity != "" {
 			out, err := exec.Command("cosign", "verify", s.repo+"@"+t.Digest, "--certificate-identity-regexp", s.verifyIdentity,
-				"--certificate-oidc-issuer", "https://token.actions.githubusercontent.com").CombinedOutput()
+				"--certificate-oidc-issuer", s.verifyIssuer).CombinedOutput()
 			if err != nil {
 				return nil, nil, fmt.Errorf("signature verification of %s failed: %v\n%s", t.Digest, err, out)
 			}

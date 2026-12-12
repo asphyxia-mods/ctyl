@@ -7,7 +7,7 @@
 # run that is not older than this candidate's run (a newer run promoted it
 # while this one waited, or this is a re-run of an older run), nothing changes
 # and the step fails so that no release state is recorded for this run.
-# Runs are ordered by their GitHub run ID, which a re-run keeps; evaluation
+# Runs are ordered by their CI run ID (see lib.sh), which a re-run keeps; evaluation
 # times are not used because a re-run evaluates again. A candidate gated under
 # a policy other than the one on the default branch now is never promoted.
 # Usage: scripts/promote.sh <selected.env> <registry-repo> <index-digest>
@@ -15,7 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # shellcheck disable=SC1090
 source "${1:?selected.env}"
 repo=${2:?repo} digest=${3:?digest}
-out=${GITHUB_OUTPUT:-/dev/stdout}
+out=$step_output
 gate=$(dirname "$IMAGE")/gate.json
 [[ $(jq -r .promotable "$gate") == true ]] || { echo "gate report is not promotable" >&2; exit 3; }
 [[ $(jq -r .index_digest "$gate") == "$digest" ]] || { echo "gate report is for $(jq -r .index_digest "$gate"), not $digest" >&2; exit 3; }
@@ -42,7 +42,7 @@ gate_report_attested "$repo@$digest" "$gate" || {
 if [[ $current != none ]]; then
   candidate_run=$(jq -r '.run_id // 0' "$gate")
   (( candidate_run > 0 )) || {
-    echo "the gate report of $digest names no run (GITHUB_RUN_ID); cannot order it against $current, not promoting" >&2; exit 1; }
+    echo "the gate report of $digest names no CI run; cannot order it against $current, not promoting" >&2; exit 1; }
   # Reports from before run IDs were recorded count as run 0: every run since is newer.
   current_run=$(verified_gate_reports "$repo@$current" | jq -rs 'map(.run_id // 0) | max // empty')
   [[ -n $current_run ]] || {

@@ -41,3 +41,15 @@ func TestReadmeStatusSection(t *testing.T) {
 		t.Error("missing markers accepted")
 	}
 }
+
+func TestReleaseStateURL(t *testing.T) {
+	for image, want := range map[string]string{
+		"ghcr.io/o/ctyl":                  "https://github.com/o/ctyl/tree/release-state",
+		"registry.gitlab.com/group/ctyl":  "https://gitlab.com/group/ctyl/-/tree/release-state",
+		"registry.example.com/group/ctyl": "",
+	} {
+		if got := releaseStateURL(image); got != want {
+			t.Errorf("releaseStateURL(%q) = %q, want %q", image, got, want)
+		}
+	}
+}
