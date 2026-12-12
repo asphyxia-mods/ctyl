@@ -4,6 +4,11 @@
 # ctyl jobs run on the self-hosted `ctyl` runner (shell executor). The
 # checkout is reused between jobs; only the pinned toolchain (.tools) and the
 # commit-graph and melange caches (.cache) survive git clean.
+#
+# TMPDIR lives in the runner's per-pipeline store, outside the checkout: the
+# image tests leave files owned by the container users (font caches) there,
+# which the runner user cannot delete but the store's root-run age-based
+# cleanup can. Inside the checkout they would make the next git clean fail.
 
 variables:
   # Image timestamps and the revision annotation come from the last commit
@@ -20,7 +25,8 @@ variables:
 .ctyl:
   tags: [ctyl]
   before_script:
-    - export TMPDIR="$CI_PROJECT_DIR/.ci-tmp" && mkdir -p "$TMPDIR"
+    - export TMPDIR="$CTYL_CI_STORE/pipelines/$CI_PIPELINE_ID/tmp/$CI_JOB_ID"
+    - mkdir -p "$TMPDIR" "$CI_PROJECT_DIR/.ci-tmp"
     - scripts/install-tools.sh
     - export PATH="$CI_PROJECT_DIR/.tools/bin:$PATH"
     - go build -trimpath -o .tools/bin/ctyl ./cmd/ctyl

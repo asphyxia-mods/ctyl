@@ -36,7 +36,9 @@ registrations:
 each other in the job graph. Build jobs hand image archives and packages to
 the test and publish jobs through `/var/lib/ctyl-ci/pipelines/<pipeline id>`
 (`scripts/ci-candidate.sh`). Only reports and pass markers are uploaded as
-GitLab artifacts. A tmpfiles rule deletes pipeline directories after 3 days,
+GitLab artifacts. Each job's `TMPDIR` is there too, because image tests leave
+files owned by container users that only root can delete. A tmpfiles rule
+deletes pipeline directories after 3 days,
 and a daily timer prunes Docker images older than 48 hours. Minecraft server
 downloads are cached in `/var/lib/ctyl-ci/minecraft`. Every job must run on
 this one runner.
