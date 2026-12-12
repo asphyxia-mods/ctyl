@@ -86,7 +86,8 @@ unit:
     - shellcheck -x scripts/*.sh tests/security/*.sh
     - go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
     - ctyl lines
-    - ctyl lines | jq -c '[.[] | {major, prefer_fresh: false}]' > lines.json
+    - |
+      ctyl lines | jq -c '[.[] | {major, prefer_fresh: false}]' > lines.json
     - scripts/gitlab-pipeline.sh lines.json false ci > child-pipeline.yml
   artifacts:
     expire_in: 7 days
@@ -130,7 +131,8 @@ plan:
       jq -c --argjson p "$prefer" '[.build[] | {major, prefer_fresh: (.prefer_fresh or $p)}]' plan.json > lines.json
       reason="${CTYL_REASON:-$CI_PIPELINE_SOURCE}: $(jq -r '[.build[] | "\(.tag): \(.reasons | join("; "))"] | join(" | ")' plan.json | cut -c1-900)"
       scripts/gitlab-pipeline.sh lines.json true "$reason" > child-pipeline.yml
-    - jq -r '.alerts[] | "ALERT: \(.)"' plan.json
+    - |
+      jq -r '.alerts[] | "ALERT: \(.)"' plan.json
     - |
       body=$(jq -r 'if (.alerts | length) > 0 then "Automated by the watch pipeline.\n\n" + (.alerts | map("- " + .) | join("\n")) else "" end' plan.json)
       scripts/gitlab-issue.sh sync "Security status alerts" "$body"
