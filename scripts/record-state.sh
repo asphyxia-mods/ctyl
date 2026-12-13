@@ -14,14 +14,18 @@ repo=${2:?registry repository, e.g. ghcr.io/owner/ctyl}
 reason=${3:-}
 ensure_ctyl
 work=$(mktemp -d)
+# shellcheck disable=SC2317  # invoked via trap
+cleanup() { git -C "$repo_root" worktree remove --force "$work" 2>/dev/null || true; rm -rf "$work"; }
+trap cleanup EXIT
+# The worktree stays detached so nothing is left behind in a reused checkout.
 if git ls-remote --exit-code --heads origin release-state >/dev/null 2>&1; then
   git fetch -q origin release-state
   git worktree add -q --detach "$work" FETCH_HEAD
-  git -C "$work" switch -q -c release-state-update
+  parent=(-p HEAD)
 else
   git worktree add -q --detach "$work"
-  git -C "$work" switch -q --orphan release-state-update
   git -C "$work" rm -rq . 2>/dev/null || true
+  parent=()
 fi
 mkdir -p "$work/state"
 shopt -s nullglob
@@ -58,7 +62,6 @@ if git diff --cached --quiet; then
   log "release state unchanged"
   exit 0
 fi
-git "${bot_git_identity[@]}" \
-  commit -q -m "release state: ${reason:-update}"
-git push -q origin HEAD:release-state
+commit=$(git "${bot_git_identity[@]}" commit-tree "$(git write-tree)" "${parent[@]}" -m "release state: ${reason:-update}")
+git push -q origin "$commit:refs/heads/release-state"
 log "release-state updated"
