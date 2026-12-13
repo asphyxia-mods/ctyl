@@ -43,7 +43,7 @@ The gate also checks whether the build includes the latest upstream GA tag (`beh
 
 ## When no candidate passes
 
-If no distribution passes the gate, nothing is published or promoted. The floating tag stays on the last known good digest, while the line's status on `release-state` (`STATUS.md`) is updated to reflect the problem (such as `vulnerable`), and the **"Release pipeline failure"** or **"Security status alerts"** issue is opened or updated. Because a non-verified status triggers a rebuild, the hourly watch pipeline keeps retrying automatically until a fixed build appears.
+If no distribution passes the gate, nothing is published or promoted. The floating tag stays on the last published digest, while the line's status on `release-state` (`STATUS.md`) is updated to reflect the problem (such as `vulnerable`), and the **"Release pipeline failure"** or **"Security status alerts"** issue is opened or updated. Because a non-verified status triggers a rebuild, the hourly watch pipeline keeps retrying automatically until a fixed build appears.
 
 ## Overrides (`policy/overrides/`)
 
