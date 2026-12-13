@@ -1,16 +1,12 @@
 # Emergency security-baseline overrides
 
-Overrides are reviewed, expiring exceptions to the automated gate. Each file
-in this directory is one override. They are the only way to:
+Overrides are reviewed, time-limited exceptions to the automated security gate, with one file per override in this directory. Use them when you need to:
 
-* raise the baseline for a line before an advisory exists (`kind: baseline`),
-* record a manual verification when automatic evidence is unavailable
-  (`kind: verify`), or
-* temporarily accept an unfixed, mitigated build for a floating tag
-  (`kind: accept-mitigated`).
+* require a specific fix commit on a Java line before a formal advisory exists (`kind: baseline`),
+* manually vouch for a specific build when automatic checks can't verify it (`kind: verify`), or
+* temporarily allow an unfixed build to be promoted when a known JVM mitigation flag is applied (`kind: accept-mitigated`).
 
-Every override must carry `evidence` (URLs a reviewer can check), `approved_by`
-and an `expires` date. Expired overrides are ignored and reported by the gate.
+Every override needs `evidence` (URLs a reviewer can verify), `approved_by`, and an `expires` date. Once an override expires, the gate ignores it and flags it in the report.
 
 ```yaml
 # overrides/2026-11-17-java4shell-baseline.yaml

@@ -1,139 +1,66 @@
 # Security policy and release gate
 
-Every candidate image is evaluated **as built** (the apko tarball that would
-be published) against the policy in `policy/`. A floating tag such as
-`java_21` only ever moves to a digest that passed the gate, was tested,
-reproduced bit-for-bit on a second runner, signed, attested and verified.
+Every candidate image is checked directly from the built `apko` tarball against the rules in `policy/`. A floating tag like `java_21` only moves to a digest that passed the gate, passed the test suite, rebuilt bit-for-bit from locked inputs, and was signed and verified.
 
-## Where JDK binaries come from
+## JDK sources
 
-`policy/distributions.yaml`, in order of preference:
+`policy/distributions.yaml` lists where JDKs come from, in priority order:
 
-1. **Wolfi** `openjdk-N-jre` packages, resolved and signature-checked by apko
-   against the vendored Wolfi key (`keys/wolfi-signing.rsa.pub`) and locked
-   (`apko lock`) for every build.
-2. **Amazon Corretto** archives, verified against the pinned Corretto OpenPGP
-   key `6DC3 636D AE53 4049 C8B9 4623 A122 542A B04F 24E3`.
-3. **Eclipse Temurin** JRE archives, verified against the pinned Adoptium key
-   `3B04 D753 C905 0D9A 5D34 3F39 843C 48A5 65F8 F04B` and Adoptium's sha256.
+1. **Wolfi** `openjdk-N-jre` packages, verified by `apko` against the pinned Wolfi signing key (`keys/wolfi-signing.rsa.pub`) and locked with `apko lock` on every build.
+2. **Amazon Corretto** archives, verified against the pinned Corretto OpenPGP key (`6DC3 636D AE53 4049 C8B9 4623 A122 542A B04F 24E3`).
+3. **Eclipse Temurin** JRE archives, verified against the pinned Adoptium OpenPGP key (`3B04 D753 C905 0D9A 5D34 3F39 843C 48A5 65F8 F04B`) and Adoptium's SHA-256 checksum.
 
-Vendor archives are repackaged with melange (`ctyl vendor-fetch` renders the
-recipe; the sha256 is re-checked inside the build sandbox). The JDK modules
-are kept, and only command-line tools other than `java`, `keytool` and `jfr`
-are removed. A melange test then requires every shared object in the JDK to
-resolve against Wolfi.
+Vendor archives are repackaged with `melange` (`ctyl vendor-fetch` renders the recipe and re-verifies the SHA-256 inside the build sandbox). All JDK modules are kept, while CLI tools other than `java`, `keytool`, and `jfr` are removed. A `melange` test checks that every shared library in the JDK resolves cleanly against Wolfi.
 
-Vendor builds are used **only** when the Wolfi candidate fails the gate. With
-`--prefer-fresh`, they are also used when Wolfi is behind the newest upstream
-GA and the vendor build is not. Unverified mirrors, SDKMAN, Docker Hub tags
-and downgrades are never used. Oracle JDK and Oracle GraalVM are excluded for
-licensing reasons (see `java-distributions.md`).
+Vendor builds are only used when Wolfi fails the gate, or when `--prefer-fresh` is set and Wolfi is behind the latest upstream GA release while a vendor already has it. Unverified mirrors, SDKMAN, Docker Hub base images, and version downgrades are never used. Oracle JDK and Oracle GraalVM are excluded due to licensing (see [java-distributions.md](java-distributions.md)).
 
-## Evidence, in order of strength
+## How advisories are verified
 
-A version string is never accepted as proof on its own: vendors renumber
-builds and backport fixes. For each advisory that applies to the line, the
-gate looks for evidence in this order:
+Version strings alone aren't enough because vendors use different numbering schemes and backport fixes independently. For each advisory affecting a Java line, the gate checks evidence in this order:
 
-1. **Reviewed manual verification** (`kind: verify` override) for this exact
-   distribution and `JAVA_RUNTIME_VERSION`.
-2. **Source ancestry.** The JDK's `release` file records the commit it was
-   built from (`SOURCE=".:git:10ebaa9a96d1+"`). The gate resolves that commit
-   in the distribution's source repositories (treeless git clones) and checks
-   with `git merge-base --is-ancestor` that every fix commit listed in the
-   advisory is contained.
-   * Contained → **fixed**. A trailing `+` means the distribution applied
-     patches on top; this is reported.
-   * Not contained, and the source was found in the fix commit's own
-     upstream repository → **vulnerable** (confirmed).
-   * Not contained in a vendor fork → inconclusive, because the vendor may
-     carry the fix under another commit. Fall through to step 3.
-3. **Vendor-declared versions.** In the advisory, `fixed_versions` (≥ →
-   fixed) and `affected_through` (≤ → vulnerable) give vendor-scheme versions
-   with cited sources.
-4. Otherwise → **awaiting verification**.
+1. **Manual verification override (`kind: verify`):** A reviewed override matching the exact distribution and `JAVA_RUNTIME_VERSION`.
+2. **Git commit ancestry:** The JDK's `release` file records the commit it was built from (for example, `SOURCE=".:git:10ebaa9a96d1+"`). The gate fetches treeless clones of the distribution's source repo and runs `git merge-base --is-ancestor` to verify that every fix commit listed in the advisory is included.
+   * Present: marked **fixed**. A trailing `+` indicates downstream patches on top of that commit, which gets noted in the report.
+   * Missing in the fix commit's own upstream repo: confirmed **vulnerable**.
+   * Missing in a vendor fork: treated as inconclusive (the vendor may have applied the fix under a different commit hash), so it falls through to step 3.
+3. **Vendor version rules:** `fixed_versions` (version >= fixed) and `affected_through` (version <= affected) in the advisory YAML, backed by cited vendor release notes.
+4. **Fallback:** If none of the above gives a clear answer, marked **awaiting verification**.
 
-Lines can be `not-affected` with a reason and evidence (for Java4Shell: no
-Base64 decode intrinsic exists in jdk8u or jdk11u).
+Lines can also be marked `not-affected` with a documented reason (for example, Java4Shell doesn't affect Java 8 or 11 because those releases don't have the Base64 decode intrinsic).
 
-## Statuses
+## Release statuses
 
 | Status | Meaning |
 |---|---|
-| `verified` | every applicable advisory is verified fixed or verified not affected |
-| `awaiting-verification` | potentially affected, no conclusive evidence yet |
-| `vulnerable` | evidence shows a required fix is missing |
-| `unsupported` | the line is past `security_support_until` in `java-lines.yaml` |
+| `verified` | Every applicable advisory is confirmed fixed or not affected |
+| `awaiting-verification` | Potentially affected, with no conclusive proof of a fix yet |
+| `vulnerable` | Evidence shows a required fix is missing |
+| `unsupported` | Past `security_support_until` in `policy/java-lines.yaml` |
 
-Findings at `blocking_severities` (default: critical, high) that are
-`vulnerable` or `awaiting-verification` make a candidate **not promotable**,
-as does an unsupported line or architectures that carry different JDK builds.
-A new advisory without fix information therefore blocks promotion until
-evidence is added. That is intentional.
+Any `vulnerable` or `awaiting-verification` finding at a blocking severity (`critical` or `high` by default) blocks promotion, as does an unsupported line or a mismatch between `amd64` and `arm64` JDK builds. Adding a new advisory without fix data therefore holds back releases until proof of a fix is available.
 
-The gate also reports whether the build contains the newest upstream GA tag
-(`behind_upstream`). Every OpenJDK update release is a Critical Patch Update,
-so the planner treats a lag longer than `upstream_lag_fallback_hours` as a
-reason to prefer a fresher vendor build, and alerts once the lag exceeds
-`publication_target_hours`.
+The gate also checks whether the build includes the latest upstream GA tag (`behind_upstream`). Since every OpenJDK update release is a Critical Patch Update, the planner prefers a fresher vendor build once lag exceeds `upstream_lag_fallback_hours`, and opens an alert once it passes `publication_target_hours`.
 
 ## When no candidate passes
 
-Nothing is published or promoted. The floating tag keeps pointing at the last
-published digest, but that line's record on the `release-state` branch is
-updated to the current status (e.g. `vulnerable`). `STATUS.md` shows it, and
-the "Release pipeline failure" or "Security status alerts" issue is opened or
-updated. The watch workflow retries every hour, because a non-verified
-published status is itself a rebuild reason.
+If no distribution passes the gate, nothing is published or promoted. The floating tag stays on the last known good digest, while the line's status on `release-state` (`STATUS.md`) is updated to reflect the problem (such as `vulnerable`), and the **"Release pipeline failure"** or **"Security status alerts"** issue is opened or updated. Because a non-verified status triggers a rebuild, the hourly watch pipeline keeps retrying automatically until a fixed build appears.
 
 ## Overrides (`policy/overrides/`)
 
-Overrides are reviewed, expiring files. Each must have `reason`, `evidence`
-URLs, `approved_by` and `expires`; anything else is a policy load error.
-Expired overrides are ignored and reported.
+Overrides are reviewed YAML files with an expiration date. Every override must include `reason`, `evidence` URLs, `approved_by`, and `expires`, or policy loading fails. Expired overrides are ignored and flagged in the gate output.
 
-* `baseline`: an emergency baseline. The line's builds must contain
-  `require_commit`. Use this when a fix is public before an advisory exists.
-* `verify`: vouch for one exact build when automatic evidence is
-  unavailable, e.g. a distribution patched the fix in without the upstream
-  commit.
-* `accept-mitigated`: temporarily allow promotion of an **unfixed** build of
-  an advisory that declares a JVM mitigation. The mitigation is then baked
-  into the image as `JDK_JAVA_OPTIONS`, the gate checks it is present, and
-  the finding stays `vulnerable` with "NOT FIXED" in its evidence. Nothing is
-  mitigated without such an override, so no workaround becomes permanent by
-  accident.
+* `baseline`: Requires builds on a line to include `require_commit`. Useful when a fix commit is public before a CVE advisory has been written.
+* `verify`: Vouches for one specific build when automatic ancestry/version checks can't confirm it (for instance, if a distro backported a patch without carrying the upstream commit).
+* `accept-mitigated`: Temporarily allows promoting an unfixed build when an advisory defines a JVM flag mitigation. The mitigation flag is baked into the image via `JDK_JAVA_OPTIONS`, the gate confirms it's present, and the finding stays `vulnerable` with `NOT FIXED` in its evidence. Without an active override, mitigations aren't applied automatically, so workarounds can't silently become permanent.
 
-## Adding an advisory
+## Adding a new advisory
 
-1. Create `policy/advisories/<CVE>.yaml` with `severity`, `references` and,
-   per line, `status: affected` plus `fix_commits` (full 40-hex commits in the
-   line's `upstream_repo`, found by comparing the GA tags of the fixing
-   release). Add `fixed_versions` / `affected_through` per vendor where they
-   have published them. Lines with no fix yet are simply `status: affected`.
-2. Merge. The policy digest changes, so the watch workflow rebuilds and
-   re-gates every line. Lines that are not fixed are marked and alerted;
-   fixed ones are re-promoted (to the same digest if nothing else changed).
+1. Add `policy/advisories/<CVE>.yaml` with `severity`, `references`, and per-line entries (`status: affected` plus 40-character `fix_commits` from the line's `upstream_repo`, found by comparing GA tags). Add vendor `fixed_versions` / `affected_through` entries if available; for unfixed lines, just set `status: affected`.
+2. Merge to `main`. Changing the policy changes the policy digest, so the watch pipeline automatically rebuilds and re-gates every line. Unfixed lines are flagged and alerted, while already-fixed lines are re-promoted (keeping the same digest if nothing else changed).
 
-## Java4Shell (CVE-2026-114938) as the regression scenario
+## Java4Shell (CVE-2026-114938) regression test
 
-* Fix: JDK-8393212 "Base64 optimization improvements", a 4-line change to
-  `src/hotspot/cpu/x86/stubGenerator_x86_64.cpp`, in `jdk-17.0.21.1-ga`
-  (`8ea73158afc9`), `jdk-21.0.13.1-ga` (`8e115fb5c7c5`), `jdk-25.0.5.1-ga`
-  (`25bb7d35dcc1`) and `jdk-27.0.1.1-ga` (`564fc7de7eff`).
-* State on 2026-11-18. Wolfi published `openjdk-{17,21,25,27}` x.1 builds on
-  2026-11-17. Their release files record `10ebaa9a96d1`, `7a7090bd432d`,
-  `d748fac9683a` and `03d8fb0da157`, the peeled commits of those GA tags, so
-  they are verified by ancestry. (Wolfi's public `wolfi-dev/os` recipe still
-  showed 17.0.21.0.3 when the signed 17.0.21.1 binary was already in the
-  index. The gate verifies the binary itself, not the recipe.) Corretto
-  17.0.21.1.2 is verified by ancestry through `corretto/corretto-17`.
-  Temurin 17.0.21+9 is vulnerable (Orca's vendor table, `affected_through`).
-* `tests/security/regression.sh` builds Wolfi's real pre-fix package
-  (`openjdk-17 17.0.21.0.3-r1`) and requires that the gate rejects it
-  (source `b84391a2df6c` lacks `8ea73158afc9`) and that nothing can be
-  published. With that package pinned to simulate a lagging Wolfi, the
-  pipeline must select verified Corretto 17.0.21.1.2 instead.
-* `internal/evaluate` unit tests cover the remaining cases with recorded
-  release files: misleading version strings, unknown sources, malicious
-  `SOURCE` values, vendor forks, overrides, expiry, mitigations and EOL.
+* **Fix:** JDK-8393212 ("Base64 optimization improvements", a 4-line fix in `src/hotspot/cpu/x86/stubGenerator_x86_64.cpp`), shipped in `jdk-17.0.21.1-ga` (`8ea73158afc9`), `jdk-21.0.13.1-ga` (`8e115fb5c7c5`), `jdk-25.0.5.1-ga` (`25bb7d35dcc1`), and `jdk-27.0.1.1-ga` (`564fc7de7eff`).
+* **Real-world snapshot (2026-11-18):** Wolfi published `openjdk-{17,21,25,27}` x.1 builds on 2026-11-17 whose `release` files recorded `10ebaa9a96d1`, `7a7090bd432d`, `d748fac9683a`, and `03d8fb0da157` (the commits of those GA tags), so git ancestry verified them even while Wolfi's public `wolfi-dev/os` recipe repo still showed `17.0.21.0.3`. Corretto `17.0.21.1.2` verified via `corretto/corretto-17`, while Temurin `17.0.21+9` was confirmed vulnerable via `affected_through`.
+* **Automated regression (`tests/security/regression.sh`):** Builds Wolfi's actual pre-fix `openjdk-17 17.0.21.0.3-r1` package and checks that the gate rejects it (source `b84391a2df6c` doesn't contain `8ea73158afc9`) and refuses to publish. With that Wolfi version pinned to simulate a lagging repo, the pipeline must fall back to verified Corretto `17.0.21.1.2`.
+* **Unit tests (`internal/evaluate`):** Cover edge cases using captured `release` files, including misleading version strings, unknown commits, malformed `SOURCE` fields, vendor forks, overrides, expirations, mitigations, and EOL lines.

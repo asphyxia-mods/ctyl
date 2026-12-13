@@ -1,18 +1,12 @@
 # Threat model
 
-## Scope and assets
+## What we are trying to protect
 
-* **Players and server operators**: world data, player data, credentials in
-  server configuration (RCON passwords, database credentials, plugin
-  tokens).
-* **The node**: other servers on the same host, the container runtime,
-  Wings/Calagopus and its panel credentials.
-* **The supply chain**: what this repository publishes as
-  `ghcr.io/<owner>/<repo>:java_N`, and the trust users place in it.
+* **Players and server operators:** World saves, player data, and secrets in server configs (RCON passwords, database credentials, plugin API tokens).
+* **The host node:** Other game servers on the same machine, the container runtime, and Wings/Calagopus along with its panel credentials.
+* **The supply chain:** The images published at `registry.gitlab.com/asphyxiamywife/ctyl:java_N`.
 
-Out of scope, but listed under "residual responsibilities": the host OS and
-kernel, Docker/containerd/runc, the panel and its daemon, and the server
-software and plugins the operator installs.
+Out of scope for the image itself (covered under residual responsibilities in [deployment.md](deployment.md)): the host OS and kernel, Docker/containerd/runc, the hosting panel and daemon, and the server software or plugins installed by the operator.
 
 ## Trust boundaries
 
@@ -26,117 +20,72 @@ server owner ──(panel: files, console, variables)──▶ same JVM
                                  node: Docker + Wings/Calagopus
 ```
 
-The image is designed so that full code execution **inside** the JVM gives
-an attacker nothing beyond what the JVM already has: no shell, no package
-manager, no setuid binaries, no capabilities, no writable system paths, and
-no tools to stage the next step.
+The goal of the container layout is to avoid giving an attacker extra tools if they get code execution inside the JVM: there is no shell, package manager, setuid binary, Linux capability, writable system directory, or download utility to help stage follow-up attacks.
 
 ## Threats and mitigations
 
 ### Malicious Minecraft clients
 
-*Example: crafted packets exploiting deserialization, chat or Base64 parsing
-(Java4Shell is reachable wherever attacker-controlled Base64 meets
-`java.util.Base64`).*
+*Example: crafted packets hitting deserialization, chat, or Base64 parsing bugs (such as Java4Shell whenever attacker-controlled Base64 reaches `java.util.Base64`).*
 
-* Fast JDK patching: hourly detection, an ancestry-verified gate, and vendor
-  fallback when Wolfi lags (`security-policy.md`).
-* The JDK is not slimmed in ways that change behaviour. Code-level
-  mitigations belong to the server software (Paper, Forge…), which this
-  project does not ship.
-* After compromise: the attacker has the JVM's privileges, i.e. the server's
-  own files. The container limits blast radius (see "Container escape").
+* Hourly release checks, commit-ancestry verification, and automatic Corretto/Temurin fallback keep JDK fixes shipping quickly (see [security-policy.md](security-policy.md)).
+* We don't modify or strip JDK runtime behavior; code-level patches in Paper, Forge, etc. are up to the server operator.
+* If a client compromises the JVM, the attacker gets access to the server's own files, bounded by the container isolation below.
 
 ### Vulnerable server software
 
-*Example: an outdated Paper build, or a Forge version with a known RCE.*
+*Example: an unpatched Paper build or a Forge version with a known RCE.*
 
-* Not fixable at the image level: the operator chooses the server version.
-  The image never downloads or updates server software.
-* No listening services besides the game port. Tests assert that the only
-  listening socket is 25565 and that the JVM is the only process. There is no
-  JMX, JDWP or management agent unless the operator adds the flags.
-  `rmiregistry`, `jwebserver`, `jrunscript` and the alsa `aserver` are
-  stripped of their exec bits.
+* The image doesn't download or update Minecraft server jars, so keeping server software patched is up to the operator.
+* Nothing else listens on the network besides the game server. Tests check that only port 25565 is open and the JVM is the only running process. JMX, JDWP, and management agents are off unless explicitly enabled, and JRE network tools (`rmiregistry`, `jwebserver`, `jrunscript`, ALSA's `aserver`) have their execute bits stripped.
 
 ### Compromised plugins or mods
 
-*Example: a malicious jar from a third-party site, or a hijacked update
-channel.*
+*Example: a backdoored jar downloaded from a third-party site or a compromised plugin update channel.*
 
-* A plugin runs with full JVM privileges; no image can prevent that. What the
-  image removes is the follow-up tooling: there is no `sh` for
-  `Runtime.exec("sh -c ...")`, no `curl`/`wget` to fetch payloads, no package
-  manager, and no compilers. `-XX:OnError` / `OnOutOfMemoryError` handlers
-  that call `/bin/sh` cannot run.
-* The root filesystem is read-only under Wings and Calagopus. A plugin cannot
-  plant persistent binaries outside `/home/container` (which the owner
-  controls anyway) and `/tmp` (tmpfs, discarded on restart).
-* `java` resolution ignores relative `PATH` entries, so a dropped
-  `/home/container/java` cannot hijack the startup command.
-* Outbound network stays open by default because Minecraft needs it
-  (authentication at `sessionserver.mojang.com`, skins, update checks,
-  integrations). `deployment.md` describes optional egress restriction.
+* Plugins run inside the JVM with full JVM permissions, so an image can't stop malicious Java code directly. Removing the shell and standard CLI utilities breaks common post-exploitation steps: `Runtime.exec("sh -c ...")`, `curl`/`wget` payload downloads, package installation, compilers, and `-XX:OnError` / `OnOutOfMemoryError` shell callbacks all fail.
+* Under Wings and Calagopus, the root filesystem is mounted read-only, so a plugin can only write to `/home/container` (which the server owner controls anyway) and `/tmp` (ephemeral tmpfs).
+* `ctyl-launch` ignores relative entries in `PATH`, so dropping a fake `/home/container/java` binary can't hijack startup.
+* Outbound network access stays open by default because online-mode servers need Mojang auth (`sessionserver.mojang.com`), skins, and plugin APIs. See [deployment.md](deployment.md) for optional egress filtering.
 
 ### Container escape
 
-*Example: a kernel or runc vulnerability, or abuse of capabilities and
-devices.*
+*Example: a Linux kernel or runc bug, or abusing elevated capabilities and host devices.*
 
-* Runs as non-root (988:988). The launcher refuses real root unless
-  overridden.
-* Works with `--cap-drop ALL`, `no-new-privileges`, a read-only rootfs,
-  `noexec` /tmp, `pids-limit` and `--network none`; these are all tested.
-  Neither daemon requires any added capability.
-* No setuid or setgid files; a test enforces this.
-* The kernel, runc and seccomp/AppArmor profiles are the host's
-  responsibility. `deployment.md` lists the recommended daemon settings. The
-  image cannot enforce them.
+* Containers run as non-root (`988:988`), and `ctyl-launch` refuses to run as real UID 0 unless explicitly overridden.
+* Images are tested with `--cap-drop ALL`, `no-new-privileges`, a read-only rootfs, `noexec /tmp`, `pids-limit`, and `--network none`. Neither Wings nor Calagopus requires extra capabilities.
+* There are no setuid or setgid binaries in the image (enforced by tests).
+* Host kernel patches, runc updates, and seccomp/AppArmor profiles are outside the image's control; recommended daemon settings are listed in [deployment.md](deployment.md).
 
 ### Malicious startup configuration
 
-*Example: an attacker controls an egg variable or the startup string.*
+*Example: an attacker who can edit an egg variable or startup template.*
 
-* No shell evaluation, ever. Variable values are substituted after
-  tokenization and cannot add operators, quotes, command substitutions or
-  globs. Unquoted values can add **arguments** (shell-compatible field
-  splitting), which matters only if variable values are untrusted while the
-  JVM is trusted. Pterodactyl's validation rules (e.g.
-  `regex:/^([\w\d._-]+)(\.jar)$/`) and `CTYL_STRICT_VARIABLES=1` close that
-  gap.
-* Argument injection cannot escalate: anyone able to set JVM flags could
-  already upload a jar.
-* The compatibility idioms run no programs. `cat` is restricted to small
-  regular files inside the working directory.
-* `$((...))` is evaluated by the launcher, not by a shell. Variable values in
-  it must be plain decimal integers and are never evaluated as expressions,
-  which closes bash's arithmetic injection (`X='a[$(id)]'`). Overflow and
-  division by zero are errors.
+* Startup strings are never passed to a shell. `ctyl-launch` tokenizes the template first and substitutes variable values afterward, so values can't inject operators, quotes, command substitutions, or globs.
+* Unquoted variables split on whitespace into multiple arguments (matching standard shell eggs). If variable values are untrusted while the JVM is trusted, use Pterodactyl's regex validation (e.g. `regex:/^([\w\d._-]+)(\.jar)$/`) and `CTYL_STRICT_VARIABLES=1`.
+* Anyone allowed to edit JVM flags could already upload a custom jar, so JVM argument injection doesn't cross a new privilege boundary.
+* Built-in compatibility checks don't spawn external commands, and `cat` only reads small regular files inside the working directory.
+* `$((...))` arithmetic only accepts plain decimal integers from variables and never evaluates variable values as expressions, avoiding bash arithmetic injection (`X='a[$(id)]'`). Overflow and division by zero return errors.
 
-### Supply-chain attacks
+### Supply-chain risks
 
-| Vector | Control |
+| Risk | Mitigation |
 |---|---|
-| Tampered Wolfi packages or index | apko verifies the APKINDEX signature against the vendored Wolfi key and every package checksum against the index; resolutions are locked and attached to the image as SPDX SBOMs. |
-| Tampered vendor archive or mirror | OpenPGP signature against a pinned fingerprint, plus vendor sha256 (Temurin), re-checked inside the melange sandbox. Only the vendor's canonical URLs are used. |
-| "Fixed" version that isn't | Source-commit ancestry against upstream git (`security-policy.md`). |
-| Build tooling (apko, melange, cosign, grype, Go) | Exact versions pinned with sha256 in `scripts/tool-versions.env`; releases younger than 7 days are avoided. |
-| GitHub Actions | Pinned by commit SHA; least-privilege `permissions:` per job; credentials are not persisted in checkouts. |
-| Compromised build runner | The publish job rebuilds independently on a fresh runner and must reproduce the tested digest bit-for-bit, or nothing is signed. Keyless signing ties signatures to this repository's workflow identity. |
-| Registry tampering or tag swaps | Consumers verify cosign signatures and attestations by digest; `ctyl-deploy` cross-checks the release state against the registry and can require `cosign verify`. |
-| Long-lived secrets | None. Registry pushes use the job's `GITHUB_TOKEN`, signing uses GitHub OIDC with Fulcio/Rekor, and the local melange signing key is generated per run. |
-| Malicious `SOURCE` field in a JDK `release` file | Accepted only as a 7–40 hex commit id; git is invoked with `--end-of-options`. |
+| Tampered Wolfi packages or index | `apko` checks the APKINDEX signature against the pinned Wolfi key and verifies every package hash; locks are saved and exported as SPDX SBOMs. |
+| Tampered vendor archive or mirror | Downloaded only from canonical vendor URLs, checked against pinned OpenPGP fingerprints (plus SHA-256 for Temurin), and re-verified inside the `melange` sandbox. |
+| Version string claiming a fix that isn't there | Git commit ancestry check against upstream OpenJDK history ([security-policy.md](security-policy.md)). |
+| Compromised build tools (`apko`, `melange`, `cosign`, `grype`, Go) | Pinned by version and SHA-256 in `scripts/tool-versions.env`; we avoid picking up releases younger than 7 days. |
+| CI pipeline and runner security | GitLab CI runs on a dedicated self-hosted runner VM ([gitlab-ci.md](gitlab-ci.md)) rather than shared runners. Push credentials live only in job env vars, never in git config. Retained GitHub Actions workflows pin actions by commit SHA with minimal `permissions:`. |
+| Reproducibility and build tampering | The publish job rebuilds local packages and the image from scratch using the locked inputs and refuses to sign unless the digest matches the tested image bit-for-bit. Keyless Cosign signatures tie digests to the repo's GitLab OIDC identity. |
+| Registry tampering or tag swaps | Users can verify Cosign signatures and attestations by digest; `ctyl-deploy` cross-checks `release-state` against the live registry and can enforce `cosign verify`. |
+| Long-lived credentials | Registry pushes use the job's short-lived `CI_JOB_TOKEN`, signing uses GitLab OIDC (`SIGSTORE_ID_TOKEN`) with Fulcio/Rekor, and the local `melange` signing key is generated fresh per run. The only stored CI secret is `CTYL_GITLAB_TOKEN` (masked, protected, scoped to `api` and `write_repository`) for pushing `release-state`/README updates and managing alert issues. |
+| Malicious `SOURCE` field in a JDK `release` file | Only 7–40 hex commit IDs are accepted, and `git` is called with `--end-of-options`. |
 
-### Residual risks
+## Remaining risks and assumptions
 
-* Wolfi's signing key, and Wolfi's honesty about `SOURCE` in binaries it
-  builds, are trusted. A dirty build (`+`) could in principle revert a fix
-  via a patch. Wolfi's patches are public in `wolfi-dev/os`, but the gate
-  does not audit them.
-* Vendor keys are trusted on first pin. Key rotation requires a reviewed
-  change.
-* The X11/ALSA client libraries pulled in by Wolfi's JRE are present (inert
-  in headless servers) and are part of the CVE scan surface.
-* Detection runs at most hourly, and GitHub's scheduler can delay it.
-* An image update does not reach a running server until it is restarted
-  (`deployment.md`).
+* We trust Wolfi's signing key and that Wolfi's `SOURCE` metadata accurately reflects what was built. A patched build (`+`) could theoretically revert an upstream fix; Wolfi's patches are public in `wolfi-dev/os`, though the gate doesn't audit them automatically.
+* Vendor OpenPGP keys are trusted once pinned; rotating them requires a reviewed commit.
+* Wolfi's JRE pulls in X11 and ALSA client libraries. They aren't loaded on headless Minecraft servers, though they still show up in vulnerability scans.
+* The self-hosted GitLab runner VM is part of the trusted computing base. Because build, test, and publish jobs run on the same VM ([gitlab-ci.md](gitlab-ci.md)), the bit-for-bit rebuild check catches nondeterminism and external tampering, not a persistent compromise of the runner VM itself.
+* Upstream release checks run hourly at best, and CI scheduling can add minor delays.
+* Running Minecraft servers don't get new images until they restart (see [deployment.md](deployment.md)).

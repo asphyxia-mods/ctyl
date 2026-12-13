@@ -1,78 +1,61 @@
-# Reproducibility, provenance and verification
+# Reproducibility, provenance, and verification
 
-## What is reproducible, and how it is checked
+## Reproducibility checks
 
-| Artifact | Inputs | Check |
+| Artifact | Inputs | How it's checked |
 |---|---|---|
-| `ctyl-launch` apk | git tree, Go toolchain from the locked Wolfi `go-1.27` package, `SOURCE_DATE_EPOCH` = last commit time, `-trimpath -buildvcs=false -buildid=`, `GOPROXY=off` | The publish job rebuilds it on a fresh runner and compares the apk **byte for byte** with the tested one (`scripts/publish.sh`). Local result: two builds gave identical apks (sha256 `a7c38282…`), signature included. |
-| vendor JDK apk | verified vendor archive (sha256 pinned in the rendered recipe), melange recipe | rebuilt and compared byte for byte, as above |
-| image (per platform manifest and index) | rendered apko config, `apko.lock.json` (every package with URL, version, control and data checksums), local packages, annotations, `SOURCE_DATE_EPOCH` | The publish job runs `apko publish` with the same lock to the per-line `java_N-staging` tag and must produce the **digest that was tested and gated**; only then is the immutable release tag assigned, and otherwise nothing is tagged, signed or promoted. Locally: repeated builds gave identical layer digests, and `apko publish` reproduced the tested manifest digest `sha256:f5a0caaa…`. |
+| `ctyl-launch` apk | Git tree, locked Wolfi `go-1.27` toolchain, `SOURCE_DATE_EPOCH` (last input-changing commit), `-trimpath -buildvcs=false -buildid=`, `GOPROXY=off` | The publish job rebuilds the package from scratch and compares it byte-for-byte with the tested apk (`scripts/publish.sh`). Local runs produced identical apks (SHA-256 `a7c38282…`). |
+| Vendor JDK apk | Verified vendor archive (SHA-256 pinned in the rendered recipe) and `melange` recipe | Rebuilt and compared byte-for-byte the same way. |
+| Container image (platform manifests and index) | Rendered `apko` config, `apko.lock.json` (every package URL, version, and control/data hash), local apks, annotations, `SOURCE_DATE_EPOCH` | The publish job runs `apko publish` with the same lockfile to a `java_N-staging` tag and requires the resulting digest to match the exact digest that passed tests and the gate. Only then is the immutable release tag assigned; otherwise nothing gets tagged, signed, or promoted. Locally, repeated builds produced identical layers and matched the tested digest `sha256:f5a0caaa…`. |
 
-This is a genuine reproducibility check: an independent build on a different
-machine, from locked inputs, must match bit for bit. It is not a re-run that
-merely succeeds. Because the gate and tests ran on the tarball from the first
-build, a match also proves that the published bytes are the tested bytes.
+Running the rebuild in the publish job from locked inputs (and on a separate runner when using GitHub Actions) ensures that the bytes pushed to the registry are bit-for-bit identical to the tarball that went through the security gate and test suite.
 
-## Known nondeterministic or external inputs
+## Nondeterministic and external inputs
 
-* **The local signing key** (`build/packages/ctyl-local.rsa`) is generated
-  per pipeline run. Locally built packages (the launcher and any vendor JDK
-  repackaging) are built **unsigned**; only their repository index is
-  signed. apko verifies the index signature, and the index pins each
-  package's control and data hashes, so integrity is unchanged. Nothing in
-  the image depends on the key: apko's copy of the public key in
-  `/etc/apk/keys/` is blanked (there is no `apk` tool), and two builds with
-  different keys produce byte-identical packages and the same image digest.
-* **melange and apko VCS stamping** is pinned: melange records, and apko
-  annotates, the last commit that changed image inputs, never `HEAD`.
-* **Package resolution is time-dependent by design.** A new lock is
-  resolved hourly; reproducibility holds for a given lock.
-* **The Wolfi binaries** are reproduced from Wolfi's signed packages, not
-  rebuilt from source. Their source provenance is the `SOURCE` commit check
-  and Wolfi's own build attestations.
-* **Annotations and timestamps.** `org.opencontainers.image.revision` and
-  `SOURCE_DATE_EPOCH` come from the last commit that changed image inputs,
-  not `HEAD` (apko's own VCS stamping is disabled), so commits that touch
-  only docs, tooling or advisories rebuild to the same digest.
+* **Local apk signing key (`build/packages/ctyl-local.rsa`):** Generated fresh per pipeline run. Local packages (the launcher and any repackaged vendor JDK) are built unsigned, and only the local repository index is signed. `apko` verifies that index signature and every package hash inside it, then blanks out the temporary public key in `/etc/apk/keys/` (there's no `apk` binary in the image anyway). Two builds with different temporary keys produce byte-identical packages and the same image digest.
+* **VCS timestamps and annotations:** `org.opencontainers.image.revision` and `SOURCE_DATE_EPOCH` are pinned to the last commit that touched image inputs rather than `HEAD` (with `apko`'s automatic VCS stamping turned off), so commits that only edit docs, tooling, or advisories still produce the same image digest.
+* **Time-dependent package resolution:** Fresh `apko.lock.json` files are resolved hourly; reproducibility applies to a given lockfile.
+* **Wolfi binaries:** We assemble Wolfi's signed binary packages rather than compiling OpenJDK from source. Source provenance comes from the `SOURCE` commit check and Wolfi's own attestations.
 
-## Provenance and signatures (per published digest)
+## Signatures and attestations
 
-* **cosign keyless signature**: Fulcio certificate for this repository's
-  workflow identity, logged in Rekor.
-* **SLSA build provenance**: `actions/attest-build-provenance`, pushed to the
-  registry.
-* **SPDX SBOM attestations**: one for the index and one for each platform
-  manifest. apko generates them from the installed package database.
-* **Security gate attestation**: predicate type
-  `https://github.com/asphyxia-mods/ctyl/attestations/security-gate/v1`. It contains
-  the full gate report: runtime version, source commit, findings, evidence,
-  policy digest and package list per architecture.
-* The **release state** (`release-state` branch) records the digest,
-  immutable tag, inputs digest, policy digest, status and latency for every
-  publication, in git history.
+Every published image digest includes:
 
-Verify a release:
+* **Keyless Cosign signature:** Issued by Fulcio for this repository's GitLab CI OIDC identity (`^https://gitlab.com/asphyxiamywife/ctyl//`, issuer `https://gitlab.com`) and recorded in Rekor.
+* **SPDX SBOM attestations:** One for the multi-arch index and one for each platform manifest, generated by `apko` from the installed package database.
+* **Security gate attestation:** Predicate type `https://gitlab.com/asphyxiamywife/ctyl/attestations/security-gate/v1`, containing the full gate report (runtime version, source commit, advisory findings, evidence, policy digest, and per-architecture package list).
+* **SLSA build provenance:** Only generated on the retained GitHub Actions workflow (`actions/attest-build-provenance`); not available on GitLab CI.
+* **Release state history:** The `release-state` branch records each publication's digest, immutable tag, inputs digest, policy digest, status, and release latency in git history.
+
+### Verifying a GitLab release
 
 ```sh
-IMG=ghcr.io/asphyxia-mods/ctyl@sha256:...
-ID='^https://github.com/asphyxia-mods/ctyl/.github/workflows/'
-cosign verify "$IMG" --certificate-identity-regexp "$ID" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-cosign verify-attestation "$IMG" --type spdxjson --certificate-identity-regexp "$ID" \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com | jq -r .payload | base64 -d | jq .predicate.name
-cosign verify-attestation "$IMG" --type https://github.com/asphyxia-mods/ctyl/attestations/security-gate/v1 \
-  --certificate-identity-regexp "$ID" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  | jq -r .payload | base64 -d | jq '.predicate | {status, promotable, architectures: [.architectures[] | {arch, runtime_version, source_commit, findings}]}'
-gh attestation verify "oci://$IMG" --repo asphyxia-mods/ctyl
+IMG=registry.gitlab.com/asphyxiamywife/ctyl@sha256:...
+ID='^https://gitlab.com/asphyxiamywife/ctyl//'
+ISSUER=https://gitlab.com
+
+# Verify the image signature
+cosign verify "$IMG" \
+  --certificate-identity-regexp "$ID" \
+  --certificate-oidc-issuer "$ISSUER"
+
+# Inspect the SPDX SBOM attestation
+cosign verify-attestation "$IMG" --type spdxjson \
+  --certificate-identity-regexp "$ID" \
+  --certificate-oidc-issuer "$ISSUER" \
+  | jq -r .payload | base64 -d | jq .predicate.name
+
+# Inspect the security-gate attestation
+cosign verify-attestation "$IMG" \
+  --type https://gitlab.com/asphyxiamywife/ctyl/attestations/security-gate/v1 \
+  --certificate-identity-regexp "$ID" \
+  --certificate-oidc-issuer "$ISSUER" \
+  | jq -r .payload | base64 -d \
+  | jq '.predicate | {status, promotable, architectures: [.architectures[] | {arch, runtime_version, source_commit, findings}]}'
 ```
 
-The local rehearsal (`localhost:5000`, key-based signing) verified that the
-signature, the SBOM attestation and the gate attestation bind to the
-published digest (`subject f5a0caaa…`), and that verifying an unsigned digest
-fails.
+During local testing against `localhost:5000` with key-based signing, we confirmed that the signature, SBOM attestation, and gate attestation all bind to the published digest (`f5a0caaa…`) and that verifying an unsigned digest fails.
 
-## Tooling provenance
+## Build toolchain provenance
 
-`scripts/tool-versions.env` pins Go, apko, melange, cosign and grype by
-version and sha256. `scripts/install-tools.sh` refuses mismatches. GitHub
-Actions are pinned by commit SHA.
+Go, `apko`, `melange`, `cosign`, and `grype` are pinned by exact version and SHA-256 in `scripts/tool-versions.env`, and `scripts/install-tools.sh` aborts on any checksum mismatch. Retained GitHub Actions workflows pin actions by full commit SHA.
