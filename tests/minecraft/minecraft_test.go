@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -150,14 +151,33 @@ type suite struct {
 
 func (s *suite) image(line int) string { return fmt.Sprintf(s.pattern, line) }
 
-func (s *suite) imageExists(name string) bool {
+func (s *suite) imageExists(name string) bool { return s.imageArch(name) != "" }
+
+// imageArch returns the image's architecture, or "" if the image is missing.
+func (s *suite) imageArch(name string) string {
 	tr := &http.Client{Transport: &http.Transport{DialContext: harnessDial}}
 	resp, err := tr.Get("http://docker/v1.45/images/" + name + "/json")
 	if err != nil {
-		return false
+		return ""
 	}
-	resp.Body.Close()
-	return resp.StatusCode == 200
+	defer resp.Body.Close()
+	var img struct{ Architecture string }
+	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&img) != nil {
+		return ""
+	}
+	return img.Architecture
+}
+
+// serverVars returns the egg variables for a line's server. Under qemu
+// user-mode emulation HotSpot crashes in AsyncGetCallTrace, which the
+// background profiler of spark (bundled with Paper since 1.21) samples
+// through, so emulated runs turn that profiler off via spark's env override.
+func (s *suite) serverVars(line int) map[string]string {
+	vars := map[string]string{"SERVER_JARFILE": "server.jar"}
+	if s.imageArch(s.image(line)) != runtime.GOARCH {
+		vars["SPARK_BACKGROUNDPROFILER"] = "false"
+	}
+	return vars
 }
 
 func (s *suite) start(t *testing.T, srv harness.Server, mutate func(*harness.ContainerSpec)) *harness.Container {
@@ -233,7 +253,7 @@ func runServer(t *testing.T, s *suite, sc serverCase) {
 
 	res := result{Server: sc.name, Java: sc.line, Image: s.image(sc.line)}
 	srv := harness.Server{Image: s.image(sc.line), DataDir: dir, Startup: sc.startup, MemoryMB: sc.memory,
-		Vars: map[string]string{"SERVER_JARFILE": "server.jar"}}
+		Vars: s.serverVars(sc.line)}
 
 	// First boot under Pterodactyl Wings settings; stop with the egg's "stop" command.
 	srv.Profile = harness.PterodactylWings
