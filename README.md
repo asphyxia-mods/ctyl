@@ -31,14 +31,14 @@ Java 22, 23, 24, and 26 are end of life and aren't built. Tags never change to a
 ### Release status
 
 <!-- ctyl:status:begin -->
-_Generated from the [`release-state`](https://gitlab.com/asphyxiamywife/ctyl/-/tree/release-state) branch by the release pipeline. Last publication: 2026-12-13 01:25 UTC._
+_Generated from the [`release-state`](https://gitlab.com/asphyxiamywife/ctyl/-/tree/release-state) branch by the release pipeline. Last publication: 2026-12-13 03:00 UTC._
 
 | Image | Java (release date) | Status | Change since previous image | Container built | Image published | Digest |
 |---|---|---|---|---|---|---|
 | `registry.gitlab.com/asphyxiamywife/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r1)<br>unknown | ✅ verified | first recorded publication | 2026-12-12 22:34 UTC | [2026-12-13 01:07 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3190744274) | `sha256:2f29452cbc98` |
 | `registry.gitlab.com/asphyxiamywife/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | first recorded publication | 2026-12-12 22:37 UTC | [2026-12-13 01:12 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3190744274) | `sha256:3de64c7f82f8` |
 | `registry.gitlab.com/asphyxiamywife/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r3)<br>2026-11-17 | ✅ verified | first recorded publication | 2026-12-12 22:40 UTC | [2026-12-13 01:17 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3190744274) | `sha256:0d88de04793f` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_21` | 21 | not published yet | — | — | — | — |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r2)<br>2026-11-17 | ✅ verified | first recorded publication | 2026-12-13 02:38 UTC | [2026-12-13 03:00 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3191185767) | `sha256:249bc6283ac2` |
 | `registry.gitlab.com/asphyxiamywife/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r3)<br>2026-11-17 | ✅ verified | first recorded publication | 2026-12-12 22:48 UTC | [2026-12-13 01:20 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3190744274) | `sha256:1287405aa1cf` |
 | `registry.gitlab.com/asphyxiamywife/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r2)<br>2026-11-17 | ✅ verified | first recorded publication | 2026-12-12 22:51 UTC | [2026-12-13 01:25 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3190744274) | `sha256:f754af79d2bc` |
 
@@ -50,6 +50,7 @@ Java release date is JAVA_VERSION_DATE reported by the bundled runtime, not the 
 registry.gitlab.com/asphyxiamywife/ctyl:java_8@sha256:2f29452cbc989775e08d6fd79a6264d5642c2e7fcd1eaf92e937e1216773f219
 registry.gitlab.com/asphyxiamywife/ctyl:java_11@sha256:3de64c7f82f8f3de9aae35071736a9830603e210c7d39001edfa9e2094cbc984
 registry.gitlab.com/asphyxiamywife/ctyl:java_17@sha256:0d88de04793f614925d79c76b056be160f62de378d50034d6993042b7f29c994
+registry.gitlab.com/asphyxiamywife/ctyl:java_21@sha256:249bc6283ac25f47d19c61dfa8daf3ef68f5a5f838c33e9192e72e3494c77c87
 registry.gitlab.com/asphyxiamywife/ctyl:java_25@sha256:1287405aa1cfe5528928703516382c914c543eafbb437f2492947a596f9e3a9c
 registry.gitlab.com/asphyxiamywife/ctyl:java_27@sha256:f754af79d2bce1914c443cd626ccd961162dd640a50a1a62e51c190b0f5a0c3f
 ```
