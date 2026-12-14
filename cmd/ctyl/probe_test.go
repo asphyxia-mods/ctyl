@@ -182,6 +182,11 @@ func TestProbeWatchesOnlyTheVendorOfAVendorLine(t *testing.T) {
 	if res.Changed || memo.Vendors["java_21/corretto"].Version != "21.0.13.11.1" {
 		t.Fatalf("an unchanged release must keep the memo without a change: %+v %+v", res, memo)
 	}
+	vendors.versions["java_21/corretto"] = "21.0.9.9.1"
+	memo, res = pr.probe(memo, p, probeNow, stateDir, nil)
+	if res.Changed || len(res.Errors) != 0 || memo.Vendors["java_21/corretto"].Version != "21.0.13.11.1" {
+		t.Fatalf("an older release must not trigger or lower the baseline: %+v %+v", res, memo)
+	}
 	vendors.versions["java_21/corretto"] = "21.0.14.7.1"
 	_, res = pr.probe(memo, p, probeNow, stateDir, nil)
 	if !res.Changed || !strings.Contains(strings.Join(res.Reasons, " "), "corretto 21.0.14.7.1 released") {
@@ -189,15 +194,54 @@ func TestProbeWatchesOnlyTheVendorOfAVendorLine(t *testing.T) {
 	}
 }
 
-func TestProbeWatchesAllFallbacksWhileBehindUpstream(t *testing.T) {
-	pr, _, _, p, stateDir := probeFixture(t)
-	writeProbeState(t, stateDir, State{Tag: "java_21", Distribution: "wolfi", Status: "verified", BehindUpstream: true})
-	vendors := &fakeVendors{versions: map[string]string{"java_21/corretto": "a", "java_21/temurin": "b"}}
+func TestProbeWatchesAllFallbacksWhileBehindOrUnverified(t *testing.T) {
+	for _, st := range []State{
+		{Tag: "java_21", Distribution: "wolfi", Status: "verified", BehindUpstream: true},
+		{Tag: "java_21", Distribution: "corretto", Status: "verified", BehindUpstream: true},
+		{Tag: "java_21", Distribution: "corretto", Status: "vulnerable"},
+	} {
+		t.Run(st.Distribution+"/"+st.Status, func(t *testing.T) {
+			pr, _, _, p, stateDir := probeFixture(t)
+			writeProbeState(t, stateDir, st)
+			vendors := &fakeVendors{versions: map[string]string{"java_21/corretto": "21.0.13.11.1", "java_21/temurin": "21.0.13+9"}}
+			pr.vendorRelease = vendors.release
+			memo, res := pr.probe(ProbeMemo{}, p, probeNow, stateDir, nil)
+			if res.Changed || len(res.Errors) != 0 || strings.Join(vendors.calls, ",") != "java_21/corretto,java_21/temurin" {
+				t.Fatalf("baseline: result %+v, calls %v", res, vendors.calls)
+			}
+			vendors.versions["java_21/temurin"] = "21.0.13+10"
+			_, res = pr.probe(memo, p, probeNow, stateDir, nil)
+			if !res.Changed || !strings.Contains(strings.Join(res.Reasons, " "), "temurin 21.0.13+10 released") {
+				t.Fatalf("fallback release not reported: %+v (calls %v)", res, vendors.calls)
+			}
+		})
+	}
+}
+
+func TestProbeKeepsBaselinesWhenStateUnavailable(t *testing.T) {
+	pr, repo, _, p, stateDir := probeFixture(t)
+	writeProbeState(t, stateDir, State{Tag: "java_21", Distribution: "corretto", Status: "verified",
+		Packages: map[string][]string{"x86_64": {"glibc=2.44-r35"}}})
+	vendors := &fakeVendors{versions: map[string]string{"java_21/corretto": "21.0.13.11.1"}}
 	pr.vendorRelease = vendors.release
-	memo, _ := pr.probe(ProbeMemo{}, p, probeNow, stateDir, nil)
-	vendors.versions["java_21/temurin"] = "c"
-	_, res := pr.probe(memo, p, probeNow, stateDir, nil)
-	if !res.Changed || !strings.Contains(strings.Join(res.Reasons, " "), "temurin c released") {
-		t.Fatalf("fallback release not reported: %+v (calls %v)", res, vendors.calls)
+	archs := []string{"x86_64"}
+	memo, _ := pr.probe(ProbeMemo{}, p, probeNow, stateDir, archs)
+	repo.etag, repo.index = `"2"`, "P:glibc\nV:2.44-r36\n"
+	vendors.versions["java_21/corretto"] = "21.0.14.7.1"
+	broken := t.TempDir()
+	if err := os.WriteFile(filepath.Join(broken, "java_21.json"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{broken, t.TempDir()} {
+		next, res := pr.probe(memo, p, probeNow, dir, archs)
+		if len(res.Errors) == 0 || res.Changed || next.Indexes["x86_64"].ETag != `"1"` || next.Vendors["java_21/corretto"] != memo.Vendors["java_21/corretto"] {
+			t.Fatalf("lost baseline on state error: %+v %+v", res, next)
+		}
+		memo = next
+	}
+	_, res := pr.probe(memo, p, probeNow, stateDir, archs)
+	reasons := strings.Join(res.Reasons, " ")
+	if !res.Changed || !strings.Contains(reasons, "corretto 21.0.14.7.1 released") || !strings.Contains(reasons, "glibc 2.44-r36") {
+		t.Fatalf("missed release after recovery: %+v", res)
 	}
 }

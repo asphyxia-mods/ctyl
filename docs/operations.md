@@ -38,6 +38,8 @@ The `rebuild_reasons` field compares each new image directly against the previou
 
 Each state record also keeps a short `changelog`: one entry per newly published digest, newest first, rotated to the last five. An entry lists the concrete differences from the previous image: Java version, distribution, or package revision moves, and non-Java Wolfi package bumps grouped by source package (for example `glibc 2.44-r35 → 2.44-r36`). Additions and removals are listed too, as are changes seen on only one architecture, and long lists are capped. When nothing else explains a new digest, the image source revisions are shown. Identical daily rebuilds don't add entries. The changelog is rendered in `STATUS.md` on `release-state` and in a collapsed section of the README status.
 
+Both CI workflows use `scripts/metadata.sh` to look up the previous record. A missing branch or new tag starts a fresh history. If Git fails or the previous record is invalid, the publish job fails without replacing the history. Resolve the error and retry the job.
+
 ## Emergency security release
 
 1. If a fix is out before an official advisory exists, add `policy/advisories/<id>.yaml` or create an expiring `baseline` override pointing to the fix commit (see `policy/overrides/README.md`).

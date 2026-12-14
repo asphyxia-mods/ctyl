@@ -25,6 +25,9 @@ func readState(path string) (State, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return s, fmt.Errorf("%s: %w", path, err)
 	}
+	if s.Digest == "" && (s.Tag == "" || s.Status == "") {
+		return s, fmt.Errorf("%s: expected a published digest or a tag with a gate status", path)
+	}
 	return s, nil
 }
 

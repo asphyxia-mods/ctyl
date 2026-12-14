@@ -131,16 +131,7 @@ stages: [build, test, publish, record]
       : > "$CTYL_STEP_OUTPUT"
       scripts/promote.sh "build/java_$MAJOR/selected.env" "$CTYL_REGISTRY_REPO" "$digest"
       source "$CTYL_STEP_OUTPUT"
-    - |
-      if git fetch -q origin release-state 2>/dev/null && git show "FETCH_HEAD:state/$TAG.json" > previous.json 2>/dev/null; then
-        echo "previous state found for $TAG"
-      else
-        : > previous.json
-      fi
-      ctyl metadata --report "build/$TAG/$SELECTED/gate.json" --previous previous.json --inputs-digest "$INPUTS_DIGEST" \
-        --default-candidate-inputs "${DEFAULT_CANDIDATE_INPUTS:-}" --revision "$REVISION" \
-        --run-url "$CI_PIPELINE_URL" --digest "$digest" --tags "$tags" \
-        --promoted="${promoted:-false}" --out "state/$TAG.json"
+    - scripts/metadata.sh "build/java_$MAJOR/selected.env" "$digest" "$tags" "${promoted:-false}" "$CI_PIPELINE_URL"
   after_script:
     - rm -rf "$DOCKER_CONFIG"
   artifacts:

@@ -28,13 +28,13 @@ Each job also sets `TMPDIR` inside that pipeline directory because container tes
 
 ### Release probe
 
-A systemd timer on the same VM runs `scripts/probe.sh` every 15 minutes, outside the single-slot job queue. It checks two things:
+A systemd timer on the same VM runs `scripts/probe.sh` every 15 minutes, outside the single-slot job queue. It checks three release sources.
 
 * **Wolfi packages:** It sends a conditional `GET` (`If-None-Match`) for each architecture's `APKINDEX.tar.gz`. When the index changed, it looks only at packages the published images contain (from `release-state`).
 * **Upstream OpenJDK:** It runs `git ls-remote` against each line's upstream repository to find new GA tags.
-* **Vendor releases:** It checks Corretto and Temurin only for lines where a vendor release can change the image. For a line published from a vendor build, it checks that vendor. For a line that is behind upstream or not verified, it checks every fallback vendor. A line on a current, verified Wolfi build makes no vendor calls. The checks are conditional requests (`If-None-Match`). The Corretto check uses the GitHub API without a token (60 requests per hour per IP, shared with CI jobs on the VM); set `GITHUB_TOKEN` in `/etc/ctyl-probe/env` if that ever runs short.
+* **Vendor releases:** For any line that is behind upstream or unverified, the probe checks every fallback vendor, including when the published image already uses Corretto or Temurin. For current, verified lines, it checks just the published vendor and skips vendor checks for Wolfi images. The checks use conditional requests (`If-None-Match`). The Corretto check uses the GitHub API without a token (60 requests per hour per IP, shared with CI jobs on the VM). Set `GITHUB_TOKEN` in `/etc/ctyl-probe/env` if that ever runs short.
 
-When either check finds something new, the probe starts a watch pipeline with a pipeline trigger token, and that pipeline's `plan` job decides what to rebuild. The Wolfi index changes every few minutes, so most probes download it, about 9 MB per architecture. Removed versions (retention cleanup) and packages outside the images are ignored. If a trigger call fails, the probe's memo isn't updated, so the next run tries again.
+When a check finds a new release, the probe starts a watch pipeline with a pipeline trigger token, and that pipeline's `plan` job decides what to rebuild. The Wolfi index changes every few minutes, so most probes download it, about 9 MB per architecture. Removed versions (retention cleanup) and packages outside the images are ignored. If fetching `release-state` or triggering the pipeline fails, the probe keeps its previous memo and retries on the next run.
 
 Setup (as root):
 
@@ -53,7 +53,7 @@ Setup (as root):
    systemctl daemon-reload && systemctl enable --now ctyl-probe.timer
    ```
 
-The service clones the repository into `/var/lib/ctyl-probe/src`, fast-forwards it on every run, and installs the pinned Go toolchain the first time. The first run only records a baseline; it never triggers. Check runs with `journalctl -u ctyl-probe`. A failed run (an index or tag fetch error, or a trigger error) shows up as a failed unit.
+The service clones the repository into `/var/lib/ctyl-probe/src` and fast-forwards it on every run. The probe requires the `release-state` branch created by the first recorded release. The first successful run installs the pinned Go toolchain and records a baseline without triggering a pipeline. Check runs with `journalctl -u ctyl-probe`. Fetch and trigger errors show up as failed units.
 
 ## One-time project setup
 

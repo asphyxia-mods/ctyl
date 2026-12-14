@@ -142,7 +142,7 @@ func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache *gitcache.Ca
 		switch {
 		case err != nil:
 			alerts = append(alerts, fmt.Sprintf("%s: %s release check failed: %v", l.Tag, d.Name, err))
-		case latest != published:
+		case evaluate.CompareVersions(latest, published) > 0:
 			reason("%s %s released (published %s)", d.Name, latest, published)
 		}
 	}

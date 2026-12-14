@@ -78,6 +78,47 @@ func TestMetadataRetainsPublicationOnIdenticalRebuild(t *testing.T) {
 	}
 }
 
+func TestMetadataRequiresValidPreviousStateWhenProvided(t *testing.T) {
+	dir := t.TempDir()
+	report := filepath.Join(dir, "gate.json")
+	if err := writeJSON(report, GateResult{Tag: "java_21", IndexDigest: digestNew}); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string]string{
+		"missing":     "",
+		"empty":       "",
+		"truncated":   `{"tag":"java_21",`,
+		"null":        `null`,
+		"emptyObject": `{}`,
+		"badField":    `{"tag":"java_21","digest":"sha256:old","changelog":"invalid"}`,
+		"wrongTag":    `{"tag":"java_17","digest":"sha256:old"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "previous.json")
+			if name != "missing" {
+				if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out := filepath.Join(dir, name+".json")
+			if err := cmdMetadata([]string{"--report", report, "--digest", digestNew, "--previous", path, "--out", out}); err == nil {
+				t.Fatal("accepted invalid previous state")
+			}
+			if _, err := os.Stat(out); !os.IsNotExist(err) {
+				t.Fatalf("unexpected metadata output: %v", err)
+			}
+		})
+	}
+	out := filepath.Join(dir, "first.json")
+	if err := cmdMetadata([]string{"--report", report, "--digest", digestNew, "--out", out}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readState(out)
+	if err != nil || len(got.Changelog) != 1 || !slices.Equal(got.Changelog[0].Changes, []string{"first recorded publication"}) {
+		t.Fatalf("first publication: %+v, %v", got, err)
+	}
+}
+
 func TestChangelogChanges(t *testing.T) {
 	previous := State{Digest: "sha256:old", Distribution: "wolfi", DistributionVersion: "21.0.12.1-r0", RuntimeVersion: "21.0.12.1+wolfi-r0", SourceCommit: "abc", Revision: "rev1",
 		Packages: map[string][]string{

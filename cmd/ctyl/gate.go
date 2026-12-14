@@ -282,7 +282,7 @@ func cmdMetadata(args []string) error {
 	digest := fs.String("digest", "", "published index digest (must equal the gated digest)")
 	tags := fs.String("tags", "", "comma-separated immutable tags")
 	promoted := fs.Bool("promoted", false, "whether the floating tag now points at this digest")
-	previous := fs.String("previous", "", "the tag's previous state JSON; publication details are kept when the digest is unchanged")
+	previous := fs.String("previous", "", "the tag's previous state JSON (omit for a new tag)")
 	out := fs.String("out", "", "output state JSON")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -297,6 +297,16 @@ func cmdMetadata(args []string) error {
 	}
 	if *digest != "" && *digest != g.IndexDigest {
 		return fmt.Errorf("published digest %s differs from gated digest %s: refusing to record an untested image", *digest, g.IndexDigest)
+	}
+	var prev State
+	if *previous != "" {
+		prev, err = readState(*previous)
+		if err != nil {
+			return fmt.Errorf("reading previous state: %w", err)
+		}
+		if prev.Tag != g.Tag {
+			return fmt.Errorf("previous state is for %q, expected %q", prev.Tag, g.Tag)
+		}
 	}
 	now, err := c.time()
 	if err != nil {
@@ -330,12 +340,6 @@ func cmdMetadata(args []string) error {
 	s.CheckedAt = now.Format(time.RFC3339)
 	if s.PublishedAt != "" {
 		s.LatencyHours = latencyHours(s.UpstreamGADate, s.PublishedAt)
-	}
-	var prev State
-	if *previous != "" {
-		if data, err := os.ReadFile(*previous); err == nil {
-			_ = json.Unmarshal(data, &prev)
-		}
 	}
 	s.RebuildReasons = rebuildReasons(prev, s)
 	s.Changelog = prev.Changelog

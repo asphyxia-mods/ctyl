@@ -103,6 +103,10 @@ func TestPlanRebuildsVendorLineOnNewVendorRelease(t *testing.T) {
 	if e, _ := planLine(commonFlags{root: root}, p, l, cache, state, "", "", false, time.Now()); len(e.Reasons) != 0 {
 		t.Fatalf("current vendor release triggered a rebuild: %v", e.Reasons)
 	}
+	latest = "21.0.9.9.1"
+	if e, _ := planLine(commonFlags{root: root}, p, l, cache, state, "", "", false, time.Now()); len(e.Reasons) != 0 {
+		t.Fatalf("older vendor release triggered a rebuild: %v", e.Reasons)
+	}
 	latest = "21.0.14.7.1"
 	e, _ := planLine(commonFlags{root: root}, p, l, cache, state, "", "", false, time.Now())
 	if !strings.Contains(strings.Join(e.Reasons, " "), "corretto 21.0.14.7.1 released") {

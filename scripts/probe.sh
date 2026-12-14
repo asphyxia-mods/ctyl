@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Probes for new Wolfi versions of packages in the published images and for
-# new upstream OpenJDK GA tags, and starts a watch pipeline through a GitLab
-# pipeline trigger when either appears. Runs from the ctyl-probe systemd timer
-# (ci/systemd/), outside the single-slot CI runner queue; see
-# docs/operations.md.
+# Starts a watch pipeline for new Wolfi, upstream OpenJDK or vendor releases.
+# Runs from the ctyl-probe systemd timer outside the CI runner queue.
 # Usage: scripts/probe.sh <memo.json>
 # Environment:
 #   CTYL_PROBE_TRIGGER_URL    https://gitlab.com/api/v4/projects/<id>/trigger/pipeline
@@ -18,15 +15,13 @@ ref=${CTYL_PROBE_REF:-main}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+git fetch -q origin refs/heads/release-state
+git archive FETCH_HEAD state | tar -x -C "$work"
+
 # shellcheck source=tool-versions.env
 source scripts/tool-versions.env
 [[ "$(.tools/bin/go env GOVERSION 2>/dev/null)" == "go$GO_VERSION" ]] || scripts/install-tools.sh go >/dev/null
 ensure_ctyl
-
-mkdir -p "$work/state"
-if git fetch -q origin release-state 2>/dev/null; then
-  git archive FETCH_HEAD state | tar -x -C "$work"
-fi
 
 ctyl probe --state "$work/state" --memo "$memo" --memo-out "$work/memo.json" > "$work/result.json"
 jq -c . "$work/result.json"

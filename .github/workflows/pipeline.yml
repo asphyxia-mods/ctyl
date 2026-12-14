@@ -302,16 +302,9 @@ jobs:
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          source build/java_${{ matrix.line.major }}/selected.env
-          if git fetch -q origin release-state 2>/dev/null && git show "FETCH_HEAD:state/$TAG.json" > previous.json 2>/dev/null; then
-            echo "previous state found for $TAG"
-          else
-            : > previous.json
-          fi
-          ctyl metadata --report "build/$TAG/$SELECTED/gate.json" --previous previous.json --inputs-digest "$INPUTS_DIGEST" \
-            --default-candidate-inputs "${DEFAULT_CANDIDATE_INPUTS:-}" --revision "$REVISION" \
-            --run-url "$RUN_URL" --digest "${{ steps.publish.outputs.digest }}" --tags "${{ steps.publish.outputs.tags }}" \
-            --promoted="${{ steps.promote.outputs.promoted }}" --out "state/$TAG.json"
+          scripts/metadata.sh "build/java_${{ matrix.line.major }}/selected.env" \
+            "${{ steps.publish.outputs.digest }}" "${{ steps.publish.outputs.tags }}" \
+            "${{ steps.promote.outputs.promoted }}" "$RUN_URL"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: state-java_${{ matrix.line.major }}

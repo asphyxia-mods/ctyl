@@ -141,8 +141,18 @@ func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir
 		}
 		lines = append(lines, l)
 		st, err := readState(filepath.Join(stateDir, l.Tag+".json"))
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
-			res.Errors = append(res.Errors, err.Error())
+		if err != nil {
+			wasWatched := false
+			for key, release := range prev.Vendors {
+				if strings.HasPrefix(key, l.Tag+"/") {
+					next.Vendors[key] = release
+					wasWatched = true
+				}
+			}
+			if wasWatched || !errors.Is(err, os.ErrNotExist) {
+				res.Errors = append(res.Errors, err.Error())
+			}
+			continue
 		}
 		states[l.Tag] = st
 		for arch, pkgs := range st.Packages {
@@ -156,6 +166,10 @@ func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir
 		}
 	}
 
+	if len(res.Errors) > 0 {
+		next.Indexes = prev.Indexes
+		archs = nil
+	}
 	for _, arch := range archs {
 		old, seen := prev.Indexes[arch]
 		cur, err := pr.fetchIndex(arch, old.ETag, watched[arch])
@@ -207,7 +221,13 @@ func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir
 				}
 			default:
 				next.Vendors[key] = cur
-				if seen && cur.Version != old.Version {
+				if !seen {
+					continue
+				}
+				switch evaluate.CompareVersions(cur.Version, old.Version) {
+				case -1:
+					next.Vendors[key] = old
+				case 1:
 					res.Reasons = append(res.Reasons, fmt.Sprintf("%s: %s %s released", l.Tag, name, cur.Version))
 				}
 			}
@@ -217,16 +237,12 @@ func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir
 	return next, res
 }
 
-// vendorsAffecting mirrors when a plan acts on vendor releases: a line
-// published from a vendor rebuilds on that vendor's next release, and a line
-// behind upstream or not verified rebuilds on every plan, trying each
-// fallback. Lines on a current, verified Wolfi build ignore vendors.
 func vendorsAffecting(p *policy.Policy, st State) []string {
-	if d, ok := p.Distributions[st.Distribution]; ok && d.Kind != "wolfi" {
-		return []string{d.Name}
-	}
 	if st.BehindUpstream || (st.Status != "" && st.Status != evaluate.StatusVerified) {
 		return p.FallbackOrder
+	}
+	if d, ok := p.Distributions[st.Distribution]; ok && d.Kind != "wolfi" {
+		return []string{d.Name}
 	}
 	return nil
 }
