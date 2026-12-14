@@ -236,6 +236,7 @@ type State struct {
 	RuntimeVersion         string             `json:"runtime_version"`
 	JavaReleaseDate        string             `json:"java_release_date,omitempty"`
 	RebuildReasons         []string           `json:"rebuild_reasons,omitempty"`
+	Changelog              []ChangelogEntry   `json:"changelog,omitempty"`
 	SourceCommit           string             `json:"source_commit"`
 	SourceRepo             string             `json:"source_repo"`
 	InputsDigest           string             `json:"inputs_digest"`
@@ -313,9 +314,11 @@ func cmdMetadata(args []string) error {
 		s.DistributionVersion, s.RuntimeVersion, s.SourceCommit, s.SourceRepo, s.Findings = r.DistVersion, r.RuntimeVersion, r.SourceCommit, r.SourceRepo, r.Findings
 		s.JavaReleaseDate = r.JavaReleaseDate
 	}
+	origins := map[string]string{}
 	for arch, pkgs := range g.Packages {
 		for _, p := range pkgs {
 			s.Packages[arch] = append(s.Packages[arch], p.Name+"="+p.Version)
+			origins[p.Name] = p.Origin
 		}
 	}
 	if p, l, err := loadLine(c, g.Line); err == nil && g.UpstreamGA != "" {
@@ -328,20 +331,22 @@ func cmdMetadata(args []string) error {
 	if s.PublishedAt != "" {
 		s.LatencyHours = latencyHours(s.UpstreamGADate, s.PublishedAt)
 	}
-	// Re-confirming an already published digest (daily rebuilds reproduce it)
-	// is not a new publication: keep when and by which run it was published.
-	s.RebuildReasons = rebuildReasons(State{}, s)
+	var prev State
 	if *previous != "" {
 		if data, err := os.ReadFile(*previous); err == nil {
-			var prev State
-			if json.Unmarshal(data, &prev) == nil {
-				s.RebuildReasons = rebuildReasons(prev, s)
-				if prev.Digest == s.Digest && prev.PublishedAt != "" {
-					s.RebuildReasons = prev.RebuildReasons
-					s.BuiltAt, s.PublishedAt, s.LatencyHours, s.RunURL, s.Revision = prev.BuiltAt, prev.PublishedAt, prev.LatencyHours, prev.RunURL, prev.Revision
-				}
-			}
+			_ = json.Unmarshal(data, &prev)
 		}
+	}
+	s.RebuildReasons = rebuildReasons(prev, s)
+	s.Changelog = prev.Changelog
+	// Re-confirming an already published digest (daily rebuilds reproduce it)
+	// is not a new publication: keep when and by which run it was published.
+	if prev.Digest == s.Digest && prev.PublishedAt != "" {
+		s.RebuildReasons = prev.RebuildReasons
+		s.BuiltAt, s.PublishedAt, s.LatencyHours, s.RunURL, s.Revision = prev.BuiltAt, prev.PublishedAt, prev.LatencyHours, prev.RunURL, prev.Revision
+	} else if prev.Digest != s.Digest && s.PublishedAt != "" {
+		entry := ChangelogEntry{PublishedAt: s.PublishedAt, Digest: s.Digest, RunURL: s.RunURL, Changes: changelogChanges(prev, s, origins)}
+		s.Changelog = rotateChangelog(entry, prev.Changelog)
 	}
 	return writeJSON(*out, s)
 }
@@ -488,6 +493,28 @@ func statusTable(states []State) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | %s | %s | %s %s | `%s` | %s | %s |\n", s.Tag, status, s.RuntimeVersion, s.Distribution, s.DistributionVersion, short(s.Digest), s.UpstreamGA, s.PublishedAt)
 	}
+	fmt.Fprintf(&b, "\n## Changelog\n\n%s", changelogMarkdown(states))
+	return b.String()
+}
+
+// changelogMarkdown lists each tag's most recent image changes, newest first.
+func changelogMarkdown(states []State) string {
+	var b strings.Builder
+	for _, s := range states {
+		fmt.Fprintf(&b, "**`%s`**\n\n", s.Tag)
+		if len(s.Changelog) == 0 {
+			b.WriteString("- not recorded yet\n\n")
+			continue
+		}
+		for _, e := range s.Changelog {
+			published := displayTime(e.PublishedAt)
+			if e.RunURL != "" {
+				published = fmt.Sprintf("[%s](%s)", published, e.RunURL)
+			}
+			fmt.Fprintf(&b, "- %s `%s`: %s\n", published, short(e.Digest), strings.Join(e.Changes, "; "))
+		}
+		b.WriteString("\n")
+	}
 	return b.String()
 }
 
@@ -584,6 +611,15 @@ func readmeStatus(p *policy.Policy, states []State, image string) string {
 		fmt.Fprintf(&b, "| `%s` | %s (%s %s)<br>%s | %s | %s | %s | %s | `%s` |\n", ref, java, s.Distribution, s.DistributionVersion, releaseDate,
 			status, change, displayTime(s.BuiltAt), published, short(s.Digest))
 		pinned = append(pinned, fmt.Sprintf("%s@%s", ref, s.Digest))
+	}
+	var published []State
+	for _, l := range p.Lines {
+		if s, ok := byTag[l.Tag]; ok && s.Digest != "" {
+			published = append(published, s)
+		}
+	}
+	if len(published) > 0 {
+		fmt.Fprintf(&b, "\n<details><summary>Changelog (last %d image changes per tag)</summary>\n\n%s</details>\n", changelogDepth, changelogMarkdown(published))
 	}
 	fmt.Fprintln(&b, "\nJava release date is JAVA_VERSION_DATE reported by the bundled runtime, not the Wolfi package or container publication date. Unknown dates and unrecorded changes are not inferred from build times. Changes compare published image inputs; a Wolfi package rebuild can keep the same Java source. Identical daily rebuilds keep the original container build and publication times.")
 	if len(pinned) > 0 {

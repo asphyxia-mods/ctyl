@@ -35,6 +35,8 @@ The README separates three dates: the runtime's `JAVA_VERSION_DATE` (the Java re
 
 The `rebuild_reasons` field compares each new image directly against the previous published state (Java version/source or distribution changes, Java package revisions, non-Java Wolfi package updates, and image/launcher changes). Anything else is listed as other image inputs. These reflect actual input diffs rather than guessing from what triggered the run. Identical digests keep their original build/publish times and reasons; older records without those fields simply show unknown/unrecorded until updated.
 
+Each state record also keeps a short `changelog`: one entry per newly published digest, newest first, rotated to the last five. An entry lists the concrete differences from the previous image: Java version, distribution, or package revision moves, and non-Java Wolfi package bumps grouped by source package (for example `glibc 2.44-r35 → 2.44-r36`). Additions and removals are listed too, as are changes seen on only one architecture, and long lists are capped. When nothing else explains a new digest, the image source revisions are shown. Identical daily rebuilds don't add entries. The changelog is rendered in `STATUS.md` on `release-state` and in a collapsed section of the README status.
+
 ## Emergency security release
 
 1. If a fix is out before an official advisory exists, add `policy/advisories/<id>.yaml` or create an expiring `baseline` override pointing to the fix commit (see `policy/overrides/README.md`).

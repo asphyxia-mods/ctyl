@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"ctyl/internal/evaluate"
+	"ctyl/internal/ociimage"
 )
 
 func TestRebuildReasons(t *testing.T) {
@@ -47,7 +49,8 @@ func TestRebuildReasons(t *testing.T) {
 
 func TestMetadataRetainsPublicationOnIdenticalRebuild(t *testing.T) {
 	dir := t.TempDir()
-	previous := State{Digest: "sha256:same", BuiltAt: "2026-11-17T10:00:00Z", PublishedAt: "2026-11-17T11:00:00Z", RunURL: "original-run", RebuildReasons: []string{"Wolfi dependencies updated"}}
+	previous := State{Digest: "sha256:same", BuiltAt: "2026-11-17T10:00:00Z", PublishedAt: "2026-11-17T11:00:00Z", RunURL: "original-run", RebuildReasons: []string{"Wolfi dependencies updated"},
+		Changelog: []ChangelogEntry{{Digest: "sha256:same", Changes: []string{"Wolfi dependencies updated"}}}}
 	gate := GateResult{IndexDigest: previous.Digest, EvaluatedAt: time.Now(), Reports: []evaluate.Report{{JavaReleaseDate: "2026-11-17"}}}
 	for name, value := range map[string]any{"previous.json": previous, "gate.json": gate} {
 		data, _ := json.Marshal(value)
@@ -70,7 +73,89 @@ func TestMetadataRetainsPublicationOnIdenticalRebuild(t *testing.T) {
 	if got.JavaReleaseDate != "2026-11-17" {
 		t.Fatalf("release date lost: %q", got.JavaReleaseDate)
 	}
-	if got.BuiltAt != previous.BuiltAt || got.PublishedAt != previous.PublishedAt || got.RunURL != previous.RunURL || !slices.Equal(got.RebuildReasons, previous.RebuildReasons) {
+	if got.BuiltAt != previous.BuiltAt || got.PublishedAt != previous.PublishedAt || got.RunURL != previous.RunURL || !slices.Equal(got.RebuildReasons, previous.RebuildReasons) || len(got.Changelog) != 1 {
 		t.Fatalf("publication changed: %+v", got)
+	}
+}
+
+func TestChangelogChanges(t *testing.T) {
+	previous := State{Digest: "sha256:old", Distribution: "wolfi", DistributionVersion: "21.0.12.1-r0", RuntimeVersion: "21.0.12.1+wolfi-r0", SourceCommit: "abc", Revision: "rev1",
+		Packages: map[string][]string{
+			"x86_64":  {"glibc-2.44=2.44-r35", "ld-linux-2.44=2.44-r35", "zlib=1.4-r1", "gone=1-r0", "openjdk-21-jre=21.0.12.1-r0"},
+			"aarch64": {"glibc-2.44=2.44-r35", "ld-linux-2.44=2.44-r35", "zlib=1.4-r1", "gone=1-r0", "openjdk-21-jre=21.0.12.1-r0"},
+		}}
+	current := State{Digest: "sha256:new", Distribution: "wolfi", DistributionVersion: "21.0.13.1-r0", RuntimeVersion: "21.0.13.1+wolfi-r0", SourceCommit: "def", Revision: "rev2",
+		Packages: map[string][]string{
+			"x86_64":  {"glibc-2.44=2.44-r36", "ld-linux-2.44=2.44-r36", "zlib=1.4-r2", "new=2-r0", "openjdk-21-jre=21.0.13.1-r0"},
+			"aarch64": {"glibc-2.44=2.44-r36", "ld-linux-2.44=2.44-r36", "zlib=1.4-r1", "new=2-r0", "openjdk-21-jre=21.0.13.1-r0"},
+		}}
+	origins := map[string]string{"glibc-2.44": "glibc", "ld-linux-2.44": "glibc", "zlib": "zlib", "new": "new"}
+	want := []string{
+		"Java 21.0.12.1 → 21.0.13.1",
+		"wolfi Java package 21.0.12.1-r0 → 21.0.13.1-r0",
+		"glibc 2.44-r35 → 2.44-r36",
+		"removed gone 1-r0",
+		"added new 2-r0",
+		"zlib 1.4-r1 → 1.4-r2 (x86_64)",
+	}
+	if got := changelogChanges(previous, current, origins); !slices.Equal(got, want) {
+		t.Fatalf("got  %q\nwant %q", got, want)
+	}
+	if got := changelogChanges(State{}, current, origins); !slices.Equal(got, []string{"first recorded publication"}) {
+		t.Fatalf("first publication: %q", got)
+	}
+	sourcesOnly := previous
+	sourcesOnly.Digest, sourcesOnly.Revision = "sha256:new", "rev2"
+	if got := changelogChanges(previous, sourcesOnly, nil); !slices.Equal(got, []string{"image/launcher sources changed (rev1 → rev2)"}) {
+		t.Fatalf("sources only: %q", got)
+	}
+}
+
+func TestPackageChangesAreCapped(t *testing.T) {
+	var before, after []string
+	for i := range changelogPackageChanges + 3 {
+		before = append(before, fmt.Sprintf("pkg%02d=1", i))
+		after = append(after, fmt.Sprintf("pkg%02d=2", i))
+	}
+	got := packageChanges(map[string][]string{"x86_64": before}, map[string][]string{"x86_64": after}, nil)
+	if len(got) != changelogPackageChanges+1 || got[len(got)-1] != "and 3 more package changes" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestMetadataRotatesChangelogOnNewDigest(t *testing.T) {
+	dir := t.TempDir()
+	var history []ChangelogEntry
+	for i := range changelogDepth {
+		history = append(history, ChangelogEntry{Digest: fmt.Sprintf("sha256:old%d", i), Changes: []string{"older"}})
+	}
+	previous := State{Digest: "sha256:old0", PublishedAt: "2026-11-17T11:00:00Z", Revision: "rev1", Changelog: history,
+		Packages: map[string][]string{"x86_64": {"zlib=1.4-r1"}}}
+	gate := GateResult{IndexDigest: "sha256:new", EvaluatedAt: time.Now(),
+		Packages: map[string][]ociimage.Package{"x86_64": {{Name: "zlib", Version: "1.4-r2", Origin: "zlib"}}}}
+	for name, value := range map[string]any{"previous.json": previous, "gate.json": gate} {
+		data, _ := json.Marshal(value)
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := filepath.Join(dir, "out.json")
+	if err := cmdMetadata([]string{"--report", filepath.Join(dir, "gate.json"), "--previous", filepath.Join(dir, "previous.json"),
+		"--digest", gate.IndexDigest, "--revision", "rev1", "--run-url", "new-run", "--out", out}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readState(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Changelog) != changelogDepth {
+		t.Fatalf("changelog not rotated to %d entries: %+v", changelogDepth, got.Changelog)
+	}
+	newest := got.Changelog[0]
+	if newest.Digest != gate.IndexDigest || newest.RunURL != "new-run" || !slices.Equal(newest.Changes, []string{"zlib 1.4-r1 → 1.4-r2"}) {
+		t.Fatalf("newest entry: %+v", newest)
+	}
+	if got.Changelog[1].Digest != "sha256:old0" || got.Changelog[changelogDepth-1].Digest != fmt.Sprintf("sha256:old%d", changelogDepth-2) {
+		t.Fatalf("history order: %+v", got.Changelog)
 	}
 }
