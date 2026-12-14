@@ -113,7 +113,7 @@ func (s *stateFlags) load() (map[string]deploy.Target, []deploy.HistoryRecord, e
 				return nil, nil, fmt.Errorf("%s:%s is %s in the registry but %s in the release state; refusing to continue", s.repo, tag, m.Digest, t.Digest)
 			}
 		}
-		if s.verifyIdentity != "" {
+		if s.verifyIdentity != "" && t.Digest != "" {
 			out, err := exec.Command("cosign", "verify", s.repo+"@"+t.Digest, "--certificate-identity-regexp", s.verifyIdentity,
 				"--certificate-oidc-issuer", s.verifyIssuer).CombinedOutput()
 			if err != nil {
@@ -208,7 +208,7 @@ func prefetch(args []string) error {
 	}
 	node := deploy.NewNode()
 	for tag, t := range targets {
-		if !t.Promoted || t.Status != "verified" {
+		if !t.Verified() {
 			fmt.Printf("%s: skipped (%s, promoted=%v)\n", tag, t.Status, t.Promoted)
 			continue
 		}
@@ -306,7 +306,7 @@ func rollout(args []string) error {
 		return nil
 	}
 	if !*yes {
-		fmt.Printf("\n%d server(s) will be stopped gracefully, updated and restarted. Type 'update' to continue: ", len(todo))
+		fmt.Printf("\n%d server(s) selected. Running servers will restart if needed. Type 'update' to continue: ", len(todo))
 		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 		if strings.TrimSpace(line) != "update" {
 			return errors.New("aborted")

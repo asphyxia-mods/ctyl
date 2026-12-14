@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes the GitLab child pipeline for a release run from a lines array
-# ([{"major": N, "prefer_fresh": bool}]): per Java line, build → test on amd64
+# ([{"major": N, "prefer_fresh": bool, "minimum_runtime": version}]): build → test on amd64
 # and arm64 → (publish), then one record and one alert job when publishing.
 # Lines only depend on their own jobs, so one failing line never blocks the
 # others. Job bodies are the templates in ci/gitlab/release.yml. The output
@@ -21,7 +21,7 @@ jq --argjson publish "$publish" --arg reason "$reason" '
   def minecraft_servers($arch): "^java_\(.major)/" + (if $arch == "arm64" then "(vanilla|paper)" else "" end);
 
   def line_jobs:
-    {(build_job): {extends: ".build", variables: (line_vars + {PREFER_FRESH: (.prefer_fresh | tostring)})}}
+    {(build_job): {extends: ".build", variables: (line_vars + {PREFER_FRESH: (.prefer_fresh | tostring), CTYL_MINIMUM_RUNTIME: (.minimum_runtime // "")})}}
     + ([("amd64", "arm64") as $arch
         | {(test_job($arch)): {extends: ".test", needs: [{job: build_job, artifacts: false}],
             variables: (line_vars + {TEST_ARCH: $arch, CTYL_MC_SERVERS: minecraft_servers($arch)})}}] | add)

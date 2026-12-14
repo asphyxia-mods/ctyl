@@ -66,8 +66,11 @@ stages: [build, test, publish, record]
       export CTYL_EXPECT_RUNTIME
     - go test -count=1 -v ./tests/imagetest/
     - |
+      export CTYL_MC_RESULTS="$CI_PROJECT_DIR/minecraft-results.jsonl"
+      : > "$CTYL_MC_RESULTS"
       CTYL_MC_TESTS=1 CTYL_IMAGE_PATTERN="ctyl:java_%d-$TEST_ARCH" CTYL_MC_CACHE="$CTYL_CI_STORE/minecraft" \
-        CTYL_MC_RESULTS="$CI_PROJECT_DIR/minecraft-results.jsonl" go test -count=1 -timeout 170m -v ./tests/minecraft/
+        go test -count=1 -timeout 170m -v ./tests/minecraft/
+      jq -se --arg image "$CTYL_TEST_IMAGE" 'length > 0 and all(.[]; .image == $image)' "$CTYL_MC_RESULTS"
     - |
       mkdir -p passed
       echo "$INDEX_DIGEST" > "passed/java_$MAJOR-$TEST_ARCH"

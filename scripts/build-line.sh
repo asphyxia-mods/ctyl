@@ -93,14 +93,14 @@ for dist in $candidates; do
   log "[$tag] $dist: security gate"
   set +e
   ctyl gate --image "$d/image.tar" --line "$major" --distribution "$dist" --out "$d/gate.json" --summary "$summary" \
-    --run-id "$ci_run_id"
+    --run-id "$ci_run_id" --minimum-runtime "${CTYL_MINIMUM_RUNTIME:-}"
   rc=$?
   set -e
   echo "$inputs" > "$d/inputs-digest"
   case $rc in
     0)
-      if [[ $prefer_fresh == 1 && $(jq -r .behind_upstream "$d/gate.json") == true ]]; then
-        log "[$tag] $dist passes the gate but is behind upstream; trying fresher candidates"
+      if [[ $prefer_fresh == 1 ]] && jq -e 'any(.architectures[]; .behind_upstream != false)' "$d/gate.json" >/dev/null; then
+        log "[$tag] $dist passes the gate but lacks confirmed upstream freshness; trying other candidates"
         [[ -z $fallback_selected ]] && fallback_selected=$dist
         continue
       fi

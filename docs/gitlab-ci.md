@@ -55,6 +55,8 @@ Setup (as root):
 
 The service clones the repository into `/var/lib/ctyl-probe/src` and fast-forwards it on every run. The probe requires the `release-state` branch created by the first recorded release. The first successful run installs the pinned Go toolchain and records a baseline without triggering a pipeline. Check runs with `journalctl -u ctyl-probe`. Fetch and trigger errors show up as failed units.
 
+If a previously observed release record disappears, the probe reports an error and keeps the previous package index and affected vendor baselines. When the record returns, the next probe can still detect releases published during the gap. A Java line awaiting its first publication can have no record.
+
 ## One-time project setup
 
 1. **Settings → CI/CD → Runners:** Register both runners described above and disable **instance runners** so untagged jobs go to the local Docker runner.

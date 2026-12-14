@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// Target is the verified image a tag currently points at, from the
-// release-state records.
+// Target is the latest release-state record for a tag.
 type Target struct {
 	Tag        string `json:"tag"`
 	Digest     string `json:"digest"`
@@ -17,6 +16,10 @@ type Target struct {
 	Promoted   bool   `json:"promoted"`
 	UpstreamGA string `json:"upstream_latest_ga"`
 	Runtime    string `json:"runtime_version"`
+}
+
+func (t Target) Verified() bool {
+	return t.Status == "verified" && t.Promoted && t.Digest != ""
 }
 
 // HistoryRecord is one line of release-state latency.jsonl.
@@ -37,6 +40,7 @@ type NodeAPI interface {
 
 const (
 	KindCurrent      = "current"
+	KindBlocked      = "blocked"
 	KindJavaSecurity = "java-security" // newer OpenJDK update release (every update is a security release)
 	KindSecurity     = "security"      // running digest was recorded as not verified
 	KindMaintenance  = "maintenance"   // userspace/package or launcher changes
@@ -48,6 +52,7 @@ type Item struct {
 	Server        Server `json:"server"`
 	Tag           string `json:"tag"`
 	Pinned        bool   `json:"pinned"`
+	PinnedDigest  string `json:"pinned_digest,omitempty"`
 	CurrentDigest string `json:"current_digest,omitempty"`
 	Target        Target `json:"target"`
 	Kind          string `json:"kind"`
@@ -110,7 +115,7 @@ func Plan(opts Options) ([]Item, error) {
 		if !ok || repo != opts.Repo || tag == "" {
 			continue
 		}
-		it := Item{Server: s, Tag: tag, Pinned: pinned != "", CurrentDigest: pinned}
+		it := Item{Server: s, Tag: tag, Pinned: pinned != "", PinnedDigest: pinned, CurrentDigest: pinned}
 		target, ok := opts.Targets[tag]
 		if !ok {
 			it.Kind, it.Reason = KindUnknown, "no release state for tag "+tag
@@ -124,18 +129,22 @@ func Plan(opts Options) ([]Item, error) {
 			items = append(items, it)
 			continue
 		}
-		running := ""
 		if onThisNode {
-			running = local.Digest(opts.Repo)
+			it.CurrentDigest = local.Digest(opts.Repo)
 		}
-		it.CurrentDigest = outdatedDigest(target.Digest, running, pinned)
+		outdated := it.CurrentDigest
+		if it.needsPinOnly() {
+			outdated = pinned
+		}
 		switch {
+		case !target.Verified():
+			it.Kind, it.Reason = KindBlocked, fmt.Sprintf("target %s is %s (promoted=%v)", tag, target.Status, target.Promoted)
 		case it.CurrentDigest == "":
-			it.Kind, it.Reason = KindUnknown, "running digest unknown (mutable tag; run on the node to inspect containers)"
-		case it.CurrentDigest == target.Digest:
+			it.Kind, it.Reason = KindUnknown, "running digest unknown (check the node's container and image)"
+		case outdated == target.Digest:
 			it.Kind, it.Reason = KindCurrent, "running the current verified digest"
 		default:
-			prev, known := history[it.CurrentDigest]
+			prev, known := history[outdated]
 			prevJava, targetJava := javaVersion(prev.Runtime), javaVersion(target.Runtime)
 			switch {
 			case !known:
@@ -149,28 +158,17 @@ func Plan(opts Options) ([]Item, error) {
 			default:
 				it.Kind, it.Reason = KindMaintenance, "userspace or launcher update"
 			}
+			if it.needsPinOnly() {
+				it.Reason = "running the target, but the panel is pinned to " + short(pinned)
+			}
 		}
 		items = append(items, it)
 	}
 	return items, nil
 }
 
-// outdatedDigest picks the digest to classify a server by: the first known
-// one that differs from target, so a server counts as current only if both
-// the container it runs and the panel pin it restarts into are the target.
-// A pin changed ahead of a restart must not hide an old running container.
-func outdatedDigest(target string, known ...string) string {
-	first := ""
-	for _, d := range known {
-		switch {
-		case d == "":
-		case d != target:
-			return d
-		case first == "":
-			first = d
-		}
-	}
-	return first
+func (it Item) needsPinOnly() bool {
+	return it.Pinned && it.CurrentDigest == it.Target.Digest && it.PinnedDigest != it.Target.Digest
 }
 
 // javaVersion is the OpenJDK version an image ships, without the build and
@@ -184,7 +182,7 @@ func javaVersion(runtime string) string {
 // Wanted reports whether a rollout should touch the item under opts.
 func (o Options) Wanted(it Item) bool {
 	switch it.Kind {
-	case KindCurrent, KindUnknown, KindOtherNode:
+	case KindCurrent, KindUnknown, KindOtherNode, KindBlocked:
 		return false
 	case KindMaintenance:
 		return !o.OnlySecurity
@@ -219,16 +217,42 @@ func Apply(o Options, it Item) Result {
 	if outsideWindow() {
 		return done("skipped", "outside maintenance window %s", o.Window)
 	}
-	if !o.AllowUnverified && (it.Target.Status != "verified" || !it.Target.Promoted) {
+	if !o.AllowUnverified && !it.Target.Verified() {
 		return done("skipped", "target %s is %s (promoted=%v); refusing to deploy an unverified image", short(it.Target.Digest), it.Target.Status, it.Target.Promoted)
 	}
 	targetRef := fmt.Sprintf("%s:%s@%s", o.Repo, it.Tag, it.Target.Digest)
+	checkRunning := func() bool {
+		state, err := o.Panel.State(it.Server.ID)
+		if err != nil {
+			done("failed", "reading state: %v", err)
+			return false
+		}
+		if state != "running" {
+			done("skipped", "server is %s (server untouched)", state)
+			return false
+		}
+		return true
+	}
+	if !checkRunning() {
+		return r
+	}
 
 	if o.Node != nil {
 		// Every later step verifies through this node's Docker daemon; a
 		// server hosted elsewhere must not be stopped or restarted from here.
-		if _, err := o.Node.ContainerDigest(it.Server.UUID, o.Repo); err != nil {
+		digest, err := o.Node.ContainerDigest(it.Server.UUID, o.Repo)
+		if err != nil {
 			return done("skipped", "not on this node: %v (server untouched)", err)
+		}
+		if digest == "" || digest != it.CurrentDigest {
+			return done("skipped", "running digest unknown or changed since planning (server untouched)")
+		}
+		if it.needsPinOnly() {
+			if err := o.Panel.SetImage(it.Server.ID, targetRef); err != nil {
+				return done("failed", "correcting panel pin: %v (server still running)", err)
+			}
+			r.Deployed = digest
+			return done("updated", "corrected panel pin to running image %s without a restart", short(digest))
 		}
 		o.logf("[%s] pulling %s", it.Server.Name, targetRef)
 		if err := o.Node.Pull(o.Repo, it.Tag, it.Target.Digest); err != nil {
@@ -244,10 +268,13 @@ func Apply(o Options, it Item) Result {
 	if outsideWindow() {
 		return done("skipped", "maintenance window %s closed during preparation (server untouched)", o.Window)
 	}
-	if err := o.stop(it.Server); err != nil {
+	if (o.Node != nil || o.Backup) && !checkRunning() {
+		return r
+	}
+	if err := o.requestStop(it.Server); err != nil {
 		return done("failed", "%v", err)
 	}
-	if it.Pinned {
+	if it.Pinned && it.PinnedDigest != it.Target.Digest {
 		if err := o.Panel.SetImage(it.Server.ID, targetRef); err != nil {
 			o.startQuietly(it.Server)
 			return done("failed", "setting image: %v (restarted with the previous image)", err)
@@ -293,6 +320,10 @@ func (o Options) stop(s Server) error {
 	if state == "offline" {
 		return nil
 	}
+	return o.requestStop(s)
+}
+
+func (o Options) requestStop(s Server) error {
 	o.logf("[%s] stopping gracefully (egg stop command)", s.Name)
 	if err := o.Panel.Power(s.ID, "stop"); err != nil {
 		return fmt.Errorf("stop: %w", err)

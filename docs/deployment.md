@@ -65,15 +65,15 @@ ctyl-deploy rollout --panel pterodactyl --url https://panel.example.com \
 
 For each server using an image from the repository, `rollout` runs through these steps:
 
-1. **Plan:** Compares the running digest (from a pinned reference, or from the local Docker container when `--node` is set) against the tag's current verified digest. Updates are categorized as `java-security` (different OpenJDK `runtime_version`), `security` (running digest isn't verified, is unknown, or lacks a recorded Java version), `maintenance` (non-Java packages or launcher updates), or `current`. Passing `--only-security` skips maintenance updates. With `--node`, servers running on other nodes are marked `other-node` and skipped so you can run `ctyl-deploy` per node.
-2. **Validate:** Refuses to deploy if the target isn't `verified` and promoted (there is no `--allow-unverified` CLI flag), if `release-state` doesn't match the registry, or if `cosign verify` fails when `--verify-identity` is provided.
+1. **Plan.** With `--node`, the tool tracks the running Docker digest and the panel pin separately. Without node access it uses the pin. Updates are categorized as `java-security` (different OpenJDK release), `security` (unverified or unrecorded digest, or missing Java version), or `maintenance` (package or launcher changes). Passing `--only-security` skips maintenance updates. The tool skips servers marked `current`, `unknown`, `other-node`, or `blocked`. A target needs a digest, promotion and `verified` status to qualify as current or eligible for rollout.
+2. **Validate.** The tool checks the registry against release state and verifies signatures when requested. It skips servers outside the `running` state. With `--node`, it also skips a server if its digest changed since planning. If the running image is current and the panel pin is stale, it corrects just the pin and finishes without a restart.
 3. **Pre-pull:** Pulls `repo@digest` on the node and updates the local tag (`--node`).
 4. **Back up:** Triggers a panel backup (`--backup`, Pterodactyl only; on Calagopus, rely on scheduled backups).
-5. **Check the maintenance window:** If pulling or backing up ran past the end of `--window`, skips the server before causing downtime.
+5. **Recheck before shutdown.** If the maintenance window closed or the server left the `running` state during preparation, the tool skips the server.
 6. **Stop gracefully:** Sends the panel's stop action (which runs Minecraft's `stop` command) and waits for `offline`. If the server hasn't stopped within `--stop-timeout`, the rollout aborts instead of force-killing it so worlds aren't corrupted mid-save.
 7. **Start:** Updates the pinned image reference if applicable, starts the server, and waits for `running` (which both daemons report once the server prints its startup-complete line).
 8. **Verify:** Confirms the new container is running the target digest (`--node`).
-9. **Roll back on failure:** Stops the server gracefully, restores the previous pinned image (or switches to `--rollback-image` in tag mode), starts it, and waits. If no rollback image is configured, the server is stopped gracefully (even if it started and only the digest check failed) and the rollout halts so you can inspect it.
+9. **Roll back on failure.** For pinned servers, the tool restores the digest that was running before the update when `--node` is set, or the previous pin otherwise. In tag mode it uses `--rollback-image`. It stops the server gracefully before switching images, then starts it and waits for readiness. If no rollback image is configured, the rollout leaves the server stopped for inspection.
 
 By default `rollout` asks for confirmation. If you want unattended security rollouts, opt in with `--yes`:
 

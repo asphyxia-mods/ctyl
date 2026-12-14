@@ -16,6 +16,7 @@ pass() { echo "PASS: $*"; }
 archs=${CTYL_REGRESSION_ARCHS:-x86_64}
 vulnerable="openjdk-17-jre=17.0.21.0.3-r1 openjdk-17-default-jvm=17.0.21.0.3-r1"
 
+mkdir -p build
 log "scenario 1+3: vulnerable Wolfi build, no fallback allowed"
 set +e
 CTYL_WOLFI_CONSTRAINTS_17="$vulnerable" scripts/build-line.sh 17 --only wolfi --archs "$archs" > build/regression-1.log 2>&1

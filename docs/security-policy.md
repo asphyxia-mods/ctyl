@@ -12,7 +12,11 @@ Every candidate image is checked directly from the built `apko` tarball against 
 
 Vendor archives are repackaged with `melange` (`ctyl vendor-fetch` renders the recipe and re-verifies the SHA-256 inside the build sandbox). All JDK modules are kept, while CLI tools other than `java`, `keytool`, and `jfr` are removed. A `melange` test checks that every shared library in the JDK resolves cleanly against Wolfi.
 
-Vendor builds are only used when Wolfi fails the gate, or when `--prefer-fresh` is set and Wolfi is behind the latest upstream GA release while a vendor already has it. Unverified mirrors, SDKMAN, Docker Hub base images, and version downgrades are never used. Oracle JDK and Oracle GraalVM are excluded due to licensing (see [java-distributions.md](java-distributions.md)).
+The build tries vendor archives when Wolfi fails the gate. With `--prefer-fresh`, it also tries them if Wolfi lacks confirmed ancestry from the latest upstream GA release. Unverified mirrors, SDKMAN and Docker Hub base images are excluded. Oracle JDK and Oracle GraalVM are excluded due to licensing (see [java-distributions.md](java-distributions.md)).
+
+CI uses the published Java release as the minimum for each candidate. The comparison includes patch components and Java 8 update numbers, and ignores vendor build and packaging suffixes. For example, a switch from Corretto `17.0.21.1+2-LTS` to Wolfi `17.0.21.1+0-wolfi-r1` keeps the same Java release. A switch to `17.0.21+11` is blocked.
+
+Before moving a floating tag, promotion checks the candidate against the latest signed gate report for the live digest. It also reloads the default branch's policy and checks the support date. If an override for the line expired since evaluation, the candidate must pass the gate again.
 
 ## How advisories are verified
 

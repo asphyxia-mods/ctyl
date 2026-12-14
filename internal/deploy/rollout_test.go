@@ -17,15 +17,16 @@ const (
 // fakePanel simulates a panel daemon: start/stop take effect on the next
 // State call, and a start can be made to crash.
 type fakePanel struct {
-	servers   []Server
-	state     map[string]string
-	pending   map[string]string
-	images    map[string]string
-	calls     []string
-	crash     bool
-	slowStop  bool
-	backupErr error
-	node      *fakeNode
+	servers             []Server
+	state               map[string]string
+	pending             map[string]string
+	images              map[string]string
+	calls               []string
+	crash               bool
+	slowStop            bool
+	backupErr           error
+	offlineDuringBackup bool
+	node                *fakeNode
 }
 
 func newFakePanel(servers ...Server) *fakePanel {
@@ -83,6 +84,9 @@ func (p *fakePanel) State(id string) (string, error) {
 }
 func (p *fakePanel) Backup(id, name string, _ time.Duration) error {
 	p.calls = append(p.calls, "backup")
+	if p.offlineDuringBackup {
+		p.state[id] = "offline"
+	}
 	return p.backupErr
 }
 
@@ -408,5 +412,79 @@ func TestParseRef(t *testing.T) {
 	}
 	if r, tag, _, _ := ParseRef("localhost:5000/ctyl:java_17"); r != "localhost:5000/ctyl" || tag != "java_17" {
 		t.Errorf("registry with port: %s %s", r, tag)
+	}
+}
+
+func TestApplyCorrectsStalePinWithoutRestarting(t *testing.T) {
+	p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21@" + dOld})
+	n := &fakeNode{containers: map[string]string{"a": dNew}}
+	p.node, p.crash = n, true
+	o := options(p, n)
+	items, err := Plan(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := items[0]
+	if it.CurrentDigest != dNew || it.PinnedDigest != dOld || !o.Wanted(it) {
+		t.Fatalf("incorrect plan: %+v", it)
+	}
+	r := Apply(o, it)
+	if r.Outcome != "updated" || r.Deployed != dNew || strings.Join(p.calls, " ") != "image "+repo+":java_21@"+dNew {
+		t.Fatalf("%+v calls=%v", r, p.calls)
+	}
+}
+
+func TestApplySkipsWhenRunningDigestChangedAfterPlanning(t *testing.T) {
+	p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21@" + dOld})
+	n := &fakeNode{containers: map[string]string{"a": dNew}}
+	o := options(p, n)
+	items, err := Plan(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.containers["a"] = dOld
+	r := Apply(o, items[0])
+	if r.Outcome != "skipped" || len(p.calls) > 0 || n.tagged != "" {
+		t.Fatalf("acted on a stale plan: %+v calls=%v", r, p.calls)
+	}
+}
+
+func TestApplyLeavesInactiveServersAlone(t *testing.T) {
+	for _, state := range []string{"offline", "stopping", "starting", "running"} {
+		t.Run(state, func(t *testing.T) {
+			p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21@" + dOld})
+			p.state["a"] = state
+			p.offlineDuringBackup = true
+			n := &fakeNode{containers: map[string]string{"a": dOld}}
+			o := options(p, n)
+			o.Backup = true
+			items, _ := Plan(o)
+			r := Apply(o, items[0])
+			if r.Outcome != "skipped" {
+				t.Fatalf("%+v", r)
+			}
+			if state == "running" {
+				if strings.Join(p.calls, " ") != "backup" || p.state["a"] != "offline" {
+					t.Fatalf("server restarted after going offline: %v", p.calls)
+				}
+			} else if len(p.calls) > 0 || n.tagged != "" || p.state["a"] != state {
+				t.Fatalf("server touched: calls=%v tag=%s", p.calls, n.tagged)
+			}
+		})
+	}
+}
+
+func TestPlanBlocksUnverifiedReleaseEvenWhenDigestMatches(t *testing.T) {
+	for _, status := range []string{"vulnerable", "unsupported", "awaiting-verification", "verified"} {
+		t.Run(status, func(t *testing.T) {
+			p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21@" + dNew})
+			o := options(p, nil)
+			o.Targets["java_21"] = Target{Tag: "java_21", Digest: dNew, Status: status, Promoted: status != "verified"}
+			items, _ := Plan(o)
+			it := items[0]
+			if it.Kind != KindBlocked || o.Wanted(it) || !strings.Contains(it.Reason, status) {
+				t.Fatalf("incorrect plan: %+v", it)
+			}
+		})
 	}
 }

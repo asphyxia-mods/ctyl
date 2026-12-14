@@ -11,8 +11,11 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
+	"ctyl/internal/evaluate"
 	"ctyl/internal/ociimage"
+	"ctyl/internal/policy"
 )
 
 func setupPublicationCheckout(t *testing.T) string {
@@ -61,7 +64,7 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 	}
 
 	const record = "state/java_21.json"
-	old := State{Line: 21, Tag: "java_21", Distribution: "wolfi", Digest: digestOld, GateRunID: 1,
+	old := State{Line: 21, Tag: "java_21", Distribution: "wolfi", RuntimeVersion: "21.0.13+10", Digest: digestOld, GateRunID: 1,
 		Packages:  map[string][]string{"x86_64": {"glibc=2.44-r35"}},
 		Changelog: []ChangelogEntry{{Digest: digestOld, Changes: []string{"prior change"}}}}
 	if err := writeJSON(record, old); err != nil {
@@ -72,6 +75,9 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 	run("git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "prior publication")
 	run("git", "branch", "release-state")
 	run("git", "rm", "-q", record)
+	run("git", "add", "policy")
+	run("git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "current policy")
+	run("git", "remote", "add", "origin", dir)
 	recorded := func() State {
 		t.Helper()
 		var s State
@@ -81,7 +87,12 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 		return s
 	}
 
+	p, err := policy.Load("policy")
+	if err != nil {
+		t.Fatal(err)
+	}
 	gate := GateResult{Line: 21, Tag: "java_21", Distribution: "wolfi", IndexDigest: digestNew, RunID: 2,
+		PolicyDigest: p.Digest, EvaluatedAt: time.Now(), Reports: []evaluate.Report{{RuntimeVersion: old.RuntimeVersion}},
 		Promotable: true, Status: "verified", Packages: map[string][]ociimage.Package{"x86_64": {{Name: "glibc", Version: "2.44-r36"}}}}
 	if err := writeJSON("build/java_21/wolfi/gate.json", gate); err != nil {
 		t.Fatal(err)
@@ -109,6 +120,7 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 		}
 	}
 	confirmPromotion()
+	run("git", "remote", "remove", "origin")
 	metadata := []string{selected, digestNew, "java_21-pinned", "true", "run-2"}
 	if out, err := command("scripts/metadata.sh", metadata...).CombinedOutput(); err == nil {
 		t.Fatalf("metadata succeeded without access to origin: %s", out)

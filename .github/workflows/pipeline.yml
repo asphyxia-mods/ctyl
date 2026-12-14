@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       lines:
-        description: 'JSON array of {"major": N, "prefer_fresh": bool}'
+        description: 'JSON array of lines with major, prefer_fresh and optional minimum_runtime'
         type: string
         required: true
       publish:
@@ -67,6 +67,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MAJOR: ${{ matrix.line.major }}
           PREFER_FRESH: ${{ matrix.line.prefer_fresh }}
+          CTYL_MINIMUM_RUNTIME: ${{ matrix.line.minimum_runtime }}
         run: |
           set +e
           args=()
@@ -164,11 +165,15 @@ jobs:
         if: inputs.minecraft
         env:
           CTYL_MC_TESTS: "1"
+          CTYL_TEST_IMAGE: ${{ steps.load.outputs.image }}
           CTYL_IMAGE_PATTERN: ctyl:java_%d-${{ matrix.arch }}
           CTYL_MC_SERVERS: ^java_${{ matrix.line.major }}/${{ matrix.arch == 'arm64' && '(vanilla|paper)' || '' }}
           CTYL_MC_CACHE: ${{ runner.temp }}/minecraft
           CTYL_MC_RESULTS: ${{ github.workspace }}/minecraft-results.jsonl
-        run: go test -count=1 -timeout 110m -v ./tests/minecraft/
+        run: |
+          : > "$CTYL_MC_RESULTS"
+          go test -count=1 -timeout 110m -v ./tests/minecraft/
+          jq -se --arg image "$CTYL_TEST_IMAGE" 'length > 0 and all(.[]; .image == $image)' "$CTYL_MC_RESULTS"
       - name: Record that this line and architecture passed
         run: |
           mkdir -p passed

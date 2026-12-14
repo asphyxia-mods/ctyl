@@ -131,7 +131,9 @@ func Evaluate(p *policy.Policy, c Candidate, anc Ancestry, now time.Time) Report
 
 	if src.repo != "" && c.UpstreamGACommit != "" {
 		ok, err := anc.IsAncestor(src.repo, c.UpstreamGACommit, src.commit)
-		if err == nil {
+		if err != nil {
+			r.Warnings = append(r.Warnings, fmt.Sprintf("cannot verify ancestry of upstream %s: %v", c.UpstreamGA, err))
+		} else {
 			behind := !ok
 			r.BehindUpstream = &behind
 			if behind {

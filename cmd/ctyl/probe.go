@@ -23,7 +23,8 @@ import (
 // ProbeMemo is what the previous probe saw. Absent entries are a baseline:
 // they are recorded without reporting a change.
 type ProbeMemo struct {
-	Indexes map[string]IndexMemo `json:"indexes"`
+	Indexes   map[string]IndexMemo `json:"indexes"`
+	StateTags map[string]bool      `json:"state_tags"`
 	// UpstreamGA maps a line tag to the newest upstream GA tag seen.
 	UpstreamGA map[string]string `json:"upstream_ga"`
 	// Vendors maps "<line tag>/<distribution>" to its latest vendor release,
@@ -40,6 +41,20 @@ type IndexMemo struct {
 	ETag string `json:"etag"`
 	// Versions includes every watched name, even if the index has no match.
 	Versions map[string][]string `json:"versions"`
+}
+
+func (m ProbeMemo) watchedState(p *policy.Policy, l policy.Line) bool {
+	if m.StateTags != nil {
+		return m.StateTags[l.Tag]
+	}
+	for _, pkg := range p.Distributions[p.Default].Packages {
+		for _, index := range m.Indexes {
+			if _, found := index.Versions[policy.Expand(pkg, l)]; found {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (m IndexMemo) etagFor(watched map[string]bool) string {
@@ -141,7 +156,7 @@ func readProbeMemo(path string) (ProbeMemo, error) {
 }
 
 func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir string, archs []string) (ProbeMemo, ProbeResult) {
-	next := ProbeMemo{Indexes: map[string]IndexMemo{}, UpstreamGA: map[string]string{}, Vendors: map[string]VendorMemo{}}
+	next := ProbeMemo{Indexes: map[string]IndexMemo{}, StateTags: map[string]bool{}, UpstreamGA: map[string]string{}, Vendors: map[string]VendorMemo{}}
 	res := ProbeResult{Reasons: []string{}, Errors: []string{}}
 	var lines []policy.Line
 	states := map[string]State{}
@@ -153,18 +168,22 @@ func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir
 		lines = append(lines, l)
 		st, err := readState(filepath.Join(stateDir, l.Tag+".json"))
 		if err != nil {
-			wasWatched := false
+			wasWatched := prev.watchedState(p, l)
 			for key, release := range prev.Vendors {
 				if strings.HasPrefix(key, l.Tag+"/") {
 					next.Vendors[key] = release
 					wasWatched = true
 				}
 			}
+			if wasWatched {
+				next.StateTags[l.Tag] = true
+			}
 			if wasWatched || !errors.Is(err, os.ErrNotExist) {
 				res.Errors = append(res.Errors, err.Error())
 			}
 			continue
 		}
+		next.StateTags[l.Tag] = true
 		states[l.Tag] = st
 		for arch, pkgs := range st.Packages {
 			if watched[arch] == nil {

@@ -13,7 +13,7 @@ tools:
 test:
 	test -z "$$(gofmt -l cmd internal tests)"
 	go vet ./...
-	go test -count=1 ./internal/... ./cmd/...
+	CTYL_MC_TESTS=0 go test -count=1 ./internal/... ./cmd/... ./tests/minecraft/
 	shellcheck -x scripts/*.sh tests/security/*.sh
 
 fuzz:

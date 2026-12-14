@@ -1,6 +1,7 @@
 package evaluate
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,6 +115,25 @@ func TestPatchedWolfiBuildPasses(t *testing.T) {
 	f := find(r, "CVE-2026-114938")
 	if f == nil || f.Status != FindingFixed || !strings.Contains(strings.Join(f.Evidence, " "), "contains fix 8ea73158afc9") {
 		t.Errorf("finding %+v", f)
+	}
+}
+
+type missingUpstreamGraph struct{ fakeGraph }
+
+func (g missingUpstreamGraph) IsAncestor(repo, ancestor, descendant string) (bool, error) {
+	if ancestor == ga1701 {
+		return false, errors.New("unknown upstream commit")
+	}
+	return g.fakeGraph.IsAncestor(repo, ancestor, descendant)
+}
+
+func TestUnknownUpstreamAncestryWarnsWithoutHidingAdvisoryEvidence(t *testing.T) {
+	p := loadPolicy(t)
+	c := Candidate{Line: line(t, p, 17), Distribution: "wolfi", Release: release(t, "wolfi-17.0.21.1-r0.release"),
+		UpstreamGA: "jdk-17.0.21.1-ga", UpstreamGACommit: ga1701}
+	r := Evaluate(p, c, missingUpstreamGraph{graph()}, now)
+	if !r.Promotable || r.BehindUpstream != nil || !strings.Contains(strings.Join(r.Warnings, " "), "unknown upstream commit") {
+		t.Fatalf("unexpected report: %+v", r)
 	}
 }
 

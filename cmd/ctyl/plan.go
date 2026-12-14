@@ -27,10 +27,11 @@ var latestVendorVersion = func(d policy.Distribution, l policy.Line) (string, er
 
 // PlanEntry asks CI to run the build pipeline for one line.
 type PlanEntry struct {
-	Major       int      `json:"major"`
-	Tag         string   `json:"tag"`
-	Reasons     []string `json:"reasons"`
-	PreferFresh bool     `json:"prefer_fresh"`
+	Major          int      `json:"major"`
+	Tag            string   `json:"tag"`
+	Reasons        []string `json:"reasons"`
+	PreferFresh    bool     `json:"prefer_fresh"`
+	MinimumRuntime string   `json:"minimum_runtime"`
 }
 
 type Plan struct {
@@ -104,7 +105,13 @@ func cmdPlan(args []string) error {
 	return writeJSON("", plan)
 }
 
-func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache *gitcache.Cache, stateDir, locks, repo string, force bool, now time.Time) (PlanEntry, []string) {
+type upstreamHistory interface {
+	Tags(repo string) (map[string]string, error)
+	IsAncestor(repo, ancestor, descendant string) (bool, error)
+	TagDate(repo, tag string) (string, error)
+}
+
+func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache upstreamHistory, stateDir, locks, repo string, force bool, now time.Time) (PlanEntry, []string) {
 	e := PlanEntry{Major: l.Major, Tag: l.Tag}
 	var alerts []string
 	reason := func(format string, args ...any) { e.Reasons = append(e.Reasons, fmt.Sprintf(format, args...)) }
@@ -122,6 +129,14 @@ func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache *gitcache.Ca
 			reason("state unparsable: %v", err)
 		}
 	}
+	if st.Digest != "" && st.RuntimeVersion != "" {
+		release, err := runtimeRelease(l.Major, st.RuntimeVersion)
+		if err != nil {
+			alerts = append(alerts, fmt.Sprintf("%s: %v", l.Tag, err))
+		} else {
+			e.MinimumRuntime = release
+		}
+	}
 	if force {
 		reason("forced")
 	}
@@ -137,6 +152,7 @@ func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache *gitcache.Ca
 		}
 	}
 	if d, ok := p.Distributions[st.Distribution]; ok && d.Kind != "wolfi" && st.DistributionVersion != "" {
+		e.PreferFresh = true
 		published := apkRevisionRE.ReplaceAllString(st.DistributionVersion, "")
 		latest, err := latestVendorVersion(d, l)
 		switch {
@@ -158,7 +174,11 @@ func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache *gitcache.Ca
 		alerts = append(alerts, fmt.Sprintf("%s: upstream monitoring failed: %v", l.Tag, err))
 	} else if ga, gaCommit := evaluate.LatestGA(tags, l.UpstreamTagPattern); ga != "" && st.SourceRepo != "" && gitcache.ValidRev(st.SourceCommit) {
 		contained, err := cache.IsAncestor(st.SourceRepo, gaCommit, st.SourceCommit)
-		if err == nil && !contained {
+		if err != nil {
+			alerts = append(alerts, fmt.Sprintf("%s: upstream ancestry check for %s failed: %v", l.Tag, ga, err))
+			reason("cannot confirm the published build contains upstream %s", ga)
+			e.PreferFresh = true
+		} else if !contained {
 			date, _ := cache.TagDate(l.UpstreamRepo, ga)
 			age := time.Duration(0)
 			if t, err := time.Parse(time.RFC3339, date); err == nil {

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +20,10 @@ const (
 // Velocity 4.3 is compiled for Java 25 (class file 69).
 var velocityGeyserLines = []int{25, 27}
 
+func velocityTestName(line int) string {
+	return fmt.Sprintf("java_%d/velocity-%s-geyser", line, velocityVersion)
+}
+
 // TestVelocityGeyser boots Velocity with Geyser, whose NetherNet transport
 // loads a bundled WebRTC library (libdatachannel) that links against
 // libssl.so.3, libcrypto.so.3 and libstdc++.so.6 from the image.
@@ -29,17 +32,15 @@ func TestVelocityGeyser(t *testing.T) {
 		t.Skip("set CTYL_MC_TESTS=1 to run real Minecraft servers")
 	}
 	s := &suite{docker: harness.NewDocker(), pattern: envOr("CTYL_IMAGE_PATTERN", "ctyl:java_%d-amd64")}
-	filter := regexp.MustCompile(envOr("CTYL_MC_SERVERS", "."))
+	filter, err := serverFilter(envOr("CTYL_MC_SERVERS", "."))
+	must(t, err)
 	for _, line := range velocityGeyserLines {
-		line := line
-		name := fmt.Sprintf("java_%d/velocity-%s-geyser", line, velocityVersion)
+		name := velocityTestName(line)
 		t.Run(name, func(t *testing.T) {
 			if !filter.MatchString(name) {
 				t.Skip("filtered")
 			}
-			if !s.imageExists(s.image(line)) {
-				t.Skipf("image %s not present", s.image(line))
-			}
+			s.requireImage(t, line)
 			runVelocityGeyser(t, s, line)
 		})
 	}

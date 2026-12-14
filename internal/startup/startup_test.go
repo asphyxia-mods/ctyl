@@ -2,6 +2,7 @@ package startup
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -378,6 +379,27 @@ func TestGlobNoMatchWarns(t *testing.T) {
 	}
 	if len(cmd.Warnings) != 1 || !strings.Contains(cmd.Warnings[0], "matched no files") {
 		t.Errorf("warnings = %q", cmd.Warnings)
+	}
+}
+
+func TestGlobLimitIsAnExpansionError(t *testing.T) {
+	dir := t.TempDir()
+	opts := Options{Lookup: stdEnv, Dir: dir}
+	for i := 1; i <= maxGlobMatches+1; i++ {
+		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("forge-%d.jar", i)), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if i >= maxGlobMatches {
+			_, err := Parse("java -jar forge-*.jar", opts)
+			var expansion *ExpansionError
+			if !errors.As(err, &expansion) {
+				t.Fatalf("%d matches: expected expansion error, got %v", i, err)
+			}
+		}
+	}
+	cmd, err := Parse("java -jar forge-[.jar", opts)
+	if err != nil || cmd.Argv[2] != "forge-[.jar" {
+		t.Fatalf("malformed pattern was not kept literally: %+v, %v", cmd, err)
 	}
 }
 

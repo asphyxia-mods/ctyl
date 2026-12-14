@@ -5,7 +5,7 @@ package minecraft
 //	CTYL_MC_TESTS=1 CTYL_MC_CACHE=$PWD/.cache/minecraft go test -timeout 3h ./tests/minecraft/
 //
 // Images default to ctyl:java_<N>-amd64 (override the pattern with
-// CTYL_IMAGE_PATTERN); servers whose image is missing are skipped.
+// CTYL_IMAGE_PATTERN). Only unfiltered local runs may skip absent images.
 // CTYL_MC_SERVERS filters servers by regular expression. The tests accept the
 // Minecraft EULA on the operator's behalf for these throwaway test servers.
 
@@ -47,6 +47,28 @@ type serverCase struct {
 	setup   func(t *testing.T, s *suite, dir string)
 	// tickQuery is supported from 1.20.3 (vanilla command /tick query).
 	tickQuery bool
+}
+
+func (sc serverCase) testName() string {
+	return fmt.Sprintf("java_%d/%s", sc.line, sc.name)
+}
+
+func serverFilter(pattern string) (*regexp.Regexp, error) {
+	filter, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, err
+	}
+	for _, sc := range servers {
+		if filter.MatchString(sc.testName()) {
+			return filter, nil
+		}
+	}
+	for _, line := range velocityGeyserLines {
+		if filter.MatchString(velocityTestName(line)) {
+			return filter, nil
+		}
+	}
+	return nil, fmt.Errorf("CTYL_MC_SERVERS %q matches no configured servers", pattern)
 }
 
 func vanilla(version string) func(*testing.T, *suite, string) {
@@ -151,30 +173,49 @@ type suite struct {
 
 func (s *suite) image(line int) string { return fmt.Sprintf(s.pattern, line) }
 
-func (s *suite) imageExists(name string) bool { return s.imageArch(name) != "" }
-
-// imageArch returns the image's architecture, or "" if the image is missing.
-func (s *suite) imageArch(name string) string {
-	tr := &http.Client{Transport: &http.Transport{DialContext: harnessDial}}
-	resp, err := tr.Get("http://docker/v1.45/images/" + name + "/json")
+func inspectImage(client *http.Client, name string, allowMissing bool) (string, error) {
+	resp, err := client.Get("http://docker/v1.45/images/" + name + "/json")
 	if err != nil {
-		return ""
+		return "", err
 	}
 	defer resp.Body.Close()
-	var img struct{ Architecture string }
-	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&img) != nil {
-		return ""
+	if allowMissing && resp.StatusCode == http.StatusNotFound {
+		return "", nil
 	}
-	return img.Architecture
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("inspecting %s: %s", name, resp.Status)
+	}
+	var img struct{ Architecture string }
+	if err := json.NewDecoder(resp.Body).Decode(&img); err != nil {
+		return "", fmt.Errorf("inspecting %s: %w", name, err)
+	}
+	if img.Architecture == "" {
+		return "", fmt.Errorf("inspecting %s: missing architecture", name)
+	}
+	return img.Architecture, nil
+}
+
+func (s *suite) requireImage(t *testing.T, line int) string {
+	t.Helper()
+	tr := &http.Transport{DialContext: harnessDial}
+	defer tr.CloseIdleConnections()
+	client := &http.Client{Transport: tr, Timeout: 30 * time.Second}
+	allowMissing := os.Getenv("CTYL_MC_SERVERS") == "" && os.Getenv("CTYL_MC_RESULTS") == ""
+	arch, err := inspectImage(client, s.image(line), allowMissing)
+	must(t, err)
+	if arch == "" {
+		t.Skipf("image %s not present", s.image(line))
+	}
+	return arch
 }
 
 // serverVars returns the egg variables for a line's server. Under qemu
 // user-mode emulation HotSpot crashes in AsyncGetCallTrace, which the
 // background profiler of spark (bundled with Paper since 1.21) samples
 // through, so emulated runs turn that profiler off via spark's env override.
-func (s *suite) serverVars(line int) map[string]string {
+func serverVars(arch string) map[string]string {
 	vars := map[string]string{"SERVER_JARFILE": "server.jar"}
-	if s.imageArch(s.image(line)) != runtime.GOARCH {
+	if arch != runtime.GOARCH {
 		vars["SPARK_BACKGROUNDPROFILER"] = "false"
 	}
 	return vars
@@ -227,23 +268,21 @@ func TestMinecraftServers(t *testing.T) {
 		t.Skip("set CTYL_MC_TESTS=1 to run real Minecraft servers")
 	}
 	s := &suite{docker: harness.NewDocker(), pattern: envOr("CTYL_IMAGE_PATTERN", "ctyl:java_%d-amd64")}
-	filter := regexp.MustCompile(envOr("CTYL_MC_SERVERS", "."))
+	filter, err := serverFilter(envOr("CTYL_MC_SERVERS", "."))
+	must(t, err)
 	for _, sc := range servers {
-		sc := sc
-		name := fmt.Sprintf("java_%d/%s", sc.line, sc.name)
+		name := sc.testName()
 		t.Run(name, func(t *testing.T) {
 			if !filter.MatchString(name) {
 				t.Skip("filtered")
 			}
-			if !s.imageExists(s.image(sc.line)) {
-				t.Skipf("image %s not present", s.image(sc.line))
-			}
-			runServer(t, s, sc)
+			arch := s.requireImage(t, sc.line)
+			runServer(t, s, sc, arch)
 		})
 	}
 }
 
-func runServer(t *testing.T, s *suite, sc serverCase) {
+func runServer(t *testing.T, s *suite, sc serverCase, arch string) {
 	dir := t.TempDir()
 	must(t, os.Chmod(dir, 0o755))
 	sc.setup(t, s, dir)
@@ -253,7 +292,7 @@ func runServer(t *testing.T, s *suite, sc serverCase) {
 
 	res := result{Server: sc.name, Java: sc.line, Image: s.image(sc.line)}
 	srv := harness.Server{Image: s.image(sc.line), DataDir: dir, Startup: sc.startup, MemoryMB: sc.memory,
-		Vars: s.serverVars(sc.line)}
+		Vars: serverVars(arch)}
 
 	// First boot under Pterodactyl Wings settings; stop with the egg's "stop" command.
 	srv.Profile = harness.PterodactylWings
@@ -422,12 +461,11 @@ func recordResult(t *testing.T, r result) {
 	resultsMu.Lock()
 	defer resultsMu.Unlock()
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		t.Logf("results: %v", err)
-		return
-	}
-	defer f.Close()
-	json.NewEncoder(f).Encode(r)
+	must(t, err)
+	encodeErr := json.NewEncoder(f).Encode(r)
+	closeErr := f.Close()
+	must(t, encodeErr)
+	must(t, closeErr)
 }
 
 func tail(s string, n int) string {

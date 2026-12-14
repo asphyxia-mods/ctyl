@@ -38,9 +38,12 @@ func (p *parser) glob(f field) ([]string, error) {
 		return []string{literal}, nil
 	}
 	matches, err := globMatches(p.opts.Dir, pattern.String())
-	if err != nil {
+	if err == filepath.ErrBadPattern {
 		// bash keeps malformed patterns such as an unclosed '[' literally.
 		return []string{literal}, nil
+	}
+	if err != nil {
+		return nil, &ExpansionError{fmt.Sprintf("pattern %q: %v", literal, err)}
 	}
 	switch len(matches) {
 	case 0:
@@ -100,7 +103,7 @@ func globMatches(dir, pattern string) ([]string, error) {
 				}
 				next = append(next, pre+name+sepIf(!last))
 				if len(next) > maxGlobMatches {
-					return nil, fmt.Errorf("too many matches")
+					return nil, fmt.Errorf("too many matches (limit %d)", maxGlobMatches)
 				}
 			}
 		}

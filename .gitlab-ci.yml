@@ -129,7 +129,7 @@ plan:
     - cat plan.json
     - |
       prefer=$([[ $CTYL_PREFER_FRESH == true ]] && echo true || echo false)
-      jq -c --argjson p "$prefer" '[.build[] | {major, prefer_fresh: (.prefer_fresh or $p)}]' plan.json > lines.json
+      jq -c --argjson p "$prefer" '[.build[] | {major, minimum_runtime, prefer_fresh: (.prefer_fresh or $p)}]' plan.json > lines.json
       reason="${CTYL_REASON:-$CI_PIPELINE_SOURCE}: $(jq -r '[.build[] | "\(.tag): \(.reasons | join("; "))"] | join(" | ")' plan.json | cut -c1-900)"
       scripts/gitlab-pipeline.sh lines.json true "$reason" > child-pipeline.yml
     - |

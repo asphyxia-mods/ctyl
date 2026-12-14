@@ -113,7 +113,7 @@ jobs:
           prefer=$PREFER
           [[ $prefer == true ]] || prefer=false
           {
-            echo "lines=$(jq -c --argjson p "$prefer" '[.build[] | {major, prefer_fresh: (.prefer_fresh or $p)}]' plan.json)"
+            echo "lines=$(jq -c --argjson p "$prefer" '[.build[] | {major, minimum_runtime, prefer_fresh: (.prefer_fresh or $p)}]' plan.json)"
             echo "build=$(jq -r '(.build | length) > 0' plan.json)"
             echo "retire=$(jq -r '(.retire | length) > 0' plan.json)"
             echo "reason=$EVENT: $(jq -r '[.build[] | "\(.tag): \(.reasons | join("; "))"] | join(" | ")' plan.json | cut -c1-900)"

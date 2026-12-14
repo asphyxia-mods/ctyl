@@ -18,39 +18,35 @@ repo=${2:?repo} digest=${3:?digest}
 out=$step_output
 gate=$(dirname "$IMAGE")/gate.json
 [[ $(jq -r .promotable "$gate") == true ]] || { echo "gate report is not promotable" >&2; exit 3; }
+[[ $(jq -r .tag "$gate") == "$TAG" ]] || { echo "gate report does not match $TAG" >&2; exit 3; }
 [[ $(jq -r .index_digest "$gate") == "$digest" ]] || { echo "gate report is for $(jq -r .index_digest "$gate"), not $digest" >&2; exit 3; }
 
 ensure_ctyl
 # Only a confirmed missing tag counts as "no current release"; any other
 # registry failure stops the promotion.
 current=$(ctyl digest --repo "$repo" --tag "$TAG")
-current=${current:-none}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+checks=(--root "$work" --report "$gate")
+if [[ $current != "$digest" ]]; then
+  gate_report_attested "$repo@$digest" "$gate" || {
+    echo "$repo@$digest carries no verified attestation of this run's gate report; not promoting" >&2; exit 1; }
+  if [[ -n $current ]]; then
+    verified_gate_reports "$repo@$current" | jq -se --arg digest "$current" \
+      'map(select(.index_digest == $digest)) | max_by(.run_id // 0)' > "$work/current.json" || {
+      echo "$repo:$TAG has no verified gate report for $current; not promoting" >&2; exit 1; }
+    checks+=(--current-report "$work/current.json")
+  fi
+fi
+
+git fetch -q origin "${CTYL_POLICY_BRANCH:-main}"
+git archive FETCH_HEAD policy | tar -x -C "$work"
+ctyl check-promotion "${checks[@]}"
+
 if [[ $current == "$digest" ]]; then
   log "$repo:$TAG already points at $digest"
   echo "promoted=true" >> "$out"
   exit 0
-fi
-
-candidate_policy=$(jq -r .policy_digest "$gate")
-active_policy=$(active_policy_digest)
-[[ $candidate_policy == "$active_policy" ]] || {
-  echo "$digest was gated under policy $candidate_policy, but the active policy is $active_policy; not promoting" >&2; exit 1; }
-
-gate_report_attested "$repo@$digest" "$gate" || {
-  echo "$repo@$digest carries no verified attestation of this run's gate report; not promoting" >&2; exit 1; }
-
-if [[ $current != none ]]; then
-  candidate_run=$(jq -r '.run_id // 0' "$gate")
-  (( candidate_run > 0 )) || {
-    echo "the gate report of $digest names no CI run; cannot order it against $current, not promoting" >&2; exit 1; }
-  # Reports from before run IDs were recorded count as run 0: every run since is newer.
-  current_run=$(verified_gate_reports "$repo@$current" | jq -rs 'map(.run_id // 0) | max // empty')
-  [[ -n $current_run ]] || {
-    echo "$repo:$TAG points at $current, which carries no verified gate report; cannot tell whether $digest is newer, not promoting" >&2; exit 1; }
-  if (( candidate_run <= current_run )); then
-    echo "$repo:$TAG points at $current (evaluated by run $current_run), not older than $digest (run $candidate_run); refusing to move the tag backwards" >&2
-    exit 1
-  fi
 fi
 
 # Re-upload the exact manifest bytes under the tag (a copy tool may convert

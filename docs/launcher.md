@@ -85,7 +85,7 @@ Unquoted `*`, `?`, and `[...]` in the template match files relative to the worki
 * **No match:** kept as-is with a warning (standard bash behavior, which `java -cp libs/*` expects).
 * **Multiple matches:** returns an error. Otherwise `java -jar forge-*.jar` with both a server jar and an installer jar in the folder would silently launch the installer because it sorts first.
 
-Variable values and `cat` output are never treated as glob patterns.
+Expansion stops with an error if any path component produces more than 64 matches. A malformed pattern such as an unclosed `[` stays literal. Variable values and `cat` output are never treated as glob patterns.
 
 ### Compatibility idioms
 

@@ -163,6 +163,7 @@ func cmdGate(args []string) error {
 	out := fs.String("out", "", "write the JSON report here")
 	summary := fs.String("summary", "", "append a Markdown summary here (e.g. $GITHUB_STEP_SUMMARY)")
 	runID := fs.Int64("run-id", 0, "CI run evaluating the image (GITHUB_RUN_ID); orders releases for promotion")
+	minimum := fs.String("minimum-runtime", "", "minimum Java release already published for this line")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -171,6 +172,10 @@ func cmdGate(args []string) error {
 		return err
 	}
 	res.RunID = *runID
+	if err := res.checkMinimumRuntime(*minimum); err != nil {
+		res.Promotable = false
+		res.Reasons = append(res.Reasons, err.Error())
+	}
 	if *out != "" {
 		if err := writeJSON(*out, res); err != nil {
 			return err
@@ -287,12 +292,8 @@ func cmdMetadata(args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	var g GateResult
-	data, err := os.ReadFile(*report)
+	g, err := readGateReport(*report)
 	if err != nil {
-		return err
-	}
-	if err := json.Unmarshal(data, &g); err != nil {
 		return err
 	}
 	if *digest != "" && *digest != g.IndexDigest {
@@ -367,12 +368,8 @@ func cmdMark(args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	var g GateResult
-	data, err := os.ReadFile(*report)
+	g, err := readGateReport(*report)
 	if err != nil {
-		return err
-	}
-	if err := json.Unmarshal(data, &g); err != nil {
 		return err
 	}
 	var s State

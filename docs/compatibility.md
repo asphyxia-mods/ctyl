@@ -21,6 +21,8 @@ These patterns come from surveying all Java eggs in `pelican-eggs/minecraft` and
 
 ## Real server test matrix
 
+Each Minecraft CI job requires successful server results for the image it loaded. A Docker inspection error, missing selected image, or empty result file fails the job. Unfiltered local runs can skip missing images when no results file is requested.
+
 Tested on 2026-11-18 (`amd64`, 4 vCPU, 15 GB RAM, run one server at a time). The first boot used Pterodactyl Wings container settings and the restarts used Calagopus settings:
 
 * **Boot 1:** Starts the server, waits for the ready marker (`)! For help, type `), sends `say`, `list`, and `tick query` over stdin, and stops with `stop`. Checks for exit code 0, a save log line, `world/level.dat`, a single running process, and only port 25565 listening.

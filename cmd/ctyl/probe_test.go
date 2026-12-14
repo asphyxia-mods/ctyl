@@ -91,7 +91,7 @@ func probeFixture(t *testing.T) (prober, *fakeRepo, map[string]string, *policy.P
 		Default:       "wolfi",
 		FallbackOrder: []string{"corretto", "temurin"},
 		Distributions: map[string]policy.Distribution{
-			"wolfi":    {Name: "wolfi", Kind: "wolfi"},
+			"wolfi":    {Name: "wolfi", Kind: "wolfi", Packages: []string{"openjdk-{major}-jre"}},
 			"corretto": {Name: "corretto", Kind: "corretto"},
 			"temurin":  {Name: "temurin", Kind: "temurin"},
 		},
@@ -294,5 +294,46 @@ func TestProbeKeepsBaselinesWhenStateUnavailable(t *testing.T) {
 	reasons := strings.Join(res.Reasons, " ")
 	if !res.Changed || !strings.Contains(reasons, "corretto 21.0.14.7.1 released") || !strings.Contains(reasons, "glibc 2.44-r36") {
 		t.Fatalf("missed release after recovery: %+v", res)
+	}
+}
+
+func TestProbeKeepsWolfiBaselineAcrossMissingState(t *testing.T) {
+	pr, repo, _, p, stateDir := probeFixture(t)
+	archs := []string{"x86_64"}
+	memo, _ := pr.probe(ProbeMemo{}, p, probeNow, stateDir, archs)
+	repo.etag, repo.index = `"2"`, "P:glibc\nV:2.44-r36\n"
+	missing := t.TempDir()
+	for _, legacy := range []bool{false, true} {
+		prev := memo
+		if legacy {
+			prev.StateTags = nil
+		}
+		for range 2 {
+			next, res := pr.probe(prev, p, probeNow, missing, archs)
+			if res.Changed || len(res.Errors) != 1 || next.Indexes["x86_64"].ETag != `"1"` {
+				t.Fatalf("legacy=%v: lost Wolfi baseline: %+v %+v", legacy, next, res)
+			}
+			prev = next
+		}
+		_, res := pr.probe(prev, p, probeNow, stateDir, archs)
+		if !res.Changed || !strings.Contains(strings.Join(res.Reasons, " "), "glibc 2.44-r36") {
+			t.Fatalf("legacy=%v: missed release after recovery: %+v", legacy, res)
+		}
+	}
+}
+
+func TestProbeAllowsUnpublishedLines(t *testing.T) {
+	pr, _, _, p, _ := probeFixture(t)
+	dir := t.TempDir()
+	memo := ProbeMemo{
+		UpstreamGA: map[string]string{"java_21": "jdk-21.0.13-ga"},
+		Indexes:    map[string]IndexMemo{"x86_64": {Versions: map[string][]string{"openjdk-17-jre": {"17.0.21-r0"}}}},
+	}
+	for range 2 {
+		next, res := pr.probe(memo, p, probeNow, dir, []string{"x86_64"})
+		if len(res.Errors) != 0 || res.Changed {
+			t.Fatalf("missing first publication: %+v", res)
+		}
+		memo = next
 	}
 }
