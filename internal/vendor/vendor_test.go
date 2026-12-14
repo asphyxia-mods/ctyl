@@ -2,7 +2,10 @@ package vendor
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,5 +87,28 @@ func TestPinnedVendorKeysMatchPolicy(t *testing.T) {
 		if _, err := (&Fetcher{RootDir: "../.."}).keyring(d); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+func TestLatestVersionRevalidatesWithETag(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("If-None-Match") == `"v1"` {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("ETag", `"v1"`)
+		fmt.Fprint(w, `[{"tag_name": "21.0.14.7.1"}]`)
+	}))
+	defer srv.Close()
+	d := policy.Distribution{Name: "corretto", Kind: "corretto", ReleasesAPI: srv.URL + "/releases"}
+	l := policy.Line{Major: 21}
+
+	f := &Fetcher{Client: srv.Client()}
+	if v, err := f.LatestVersion(d, l); err != nil || v != "21.0.14.7.1" || f.ETag != `"v1"` {
+		t.Fatalf("got %q, etag %q, err %v", v, f.ETag, err)
+	}
+	f = &Fetcher{Client: srv.Client(), IfNoneMatch: `"v1"`}
+	if _, err := f.LatestVersion(d, l); !errors.Is(err, ErrNotModified) {
+		t.Fatalf("want ErrNotModified, got %v", err)
 	}
 }

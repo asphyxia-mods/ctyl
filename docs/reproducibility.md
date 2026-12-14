@@ -14,7 +14,7 @@ Running the rebuild in the publish job from locked inputs (and on a separate run
 
 * **Local apk signing key (`build/packages/ctyl-local.rsa`):** Generated fresh per pipeline run. Local packages (the launcher and any repackaged vendor JDK) are built unsigned, and only the local repository index is signed. `apko` verifies that index signature and every package hash inside it, then blanks out the temporary public key in `/etc/apk/keys/` (there's no `apk` binary in the image anyway). Two builds with different temporary keys produce byte-identical packages and the same image digest.
 * **VCS timestamps and annotations:** `org.opencontainers.image.revision` and `SOURCE_DATE_EPOCH` are pinned to the last commit that touched image inputs rather than `HEAD` (with `apko`'s automatic VCS stamping turned off), so commits that only edit docs, tooling, or advisories still produce the same image digest.
-* **Time-dependent package resolution:** Fresh `apko.lock.json` files are resolved hourly; reproducibility applies to a given lockfile.
+* **Time-dependent package resolution:** Fresh `apko.lock.json` files are resolved at least every 6 hours, and whenever the release probe sees a relevant Wolfi or upstream release; reproducibility applies to a given lockfile.
 * **Wolfi binaries:** We assemble Wolfi's signed binary packages rather than compiling OpenJDK from source. Source provenance comes from the `SOURCE` commit check and Wolfi's own attestations.
 
 ## Signatures and attestations

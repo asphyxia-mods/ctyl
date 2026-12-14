@@ -22,7 +22,8 @@ No extra secrets are needed on GitHub Actions, since registry pushes use `GITHUB
 
 ## Routine operation
 
-* **Hourly schedule (`watch` pipeline):** Resolves fresh Wolfi packages and checks upstream OpenJDK GA tags for every Java line. If the inputs digest, policy digest, verification status, upstream lag, or live registry digest changed, it kicks off the child release pipeline for that line.
+* **Release probe (every 15 minutes, GitLab):** A systemd timer on the runner VM checks the Wolfi index for new versions of packages the published images contain, checks upstream repositories for new OpenJDK GA tags, and checks for vendor releases on lines that depend on one. On a hit it starts a watch pipeline. See [gitlab-ci.md](gitlab-ci.md#release-probe).
+* **6-hourly schedule (`watch` pipeline; hourly on GitHub Actions, which has no probe):** Resolves fresh Wolfi packages and checks upstream OpenJDK GA tags for every Java line. If the inputs digest, policy digest, verification status, upstream lag, the published vendor's latest release (for lines on a Corretto or Temurin build), or live registry digest changed, it kicks off the child release pipeline for that line.
 * **Daily schedule (`CTYL_FORCE=true`):** Forces a rebuild, re-test, and re-gate for every line. If inputs didn't change, the rebuild produces the same digest, so nothing is re-published and only the status timestamp is updated.
 * **Pushes to `main`:** Any push touching image inputs, policy, or release tooling triggers the same planner.
 * **README updates:** After every recorded publication or status change, the pipeline regenerates the image table in `README.md` (between the `ctyl:status` markers) and commits it to `main` if anything changed.

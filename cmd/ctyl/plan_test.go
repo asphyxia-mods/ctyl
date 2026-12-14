@@ -81,3 +81,31 @@ func TestPlanRetriesNonVerifiedAndPolicyChanges(t *testing.T) {
 		t.Errorf("reasons %v", e.Reasons)
 	}
 }
+
+func TestPlanRebuildsVendorLineOnNewVendorRelease(t *testing.T) {
+	root := "../.."
+	p, _ := policy.Load(filepath.Join(root, "policy"))
+	l, _ := p.Line(21)
+	state := t.TempDir()
+	st, _ := json.Marshal(State{Tag: l.Tag, PolicyDigest: p.Digest, Status: "verified", Distribution: "corretto", DistributionVersion: "21.0.13.11.1-r0"})
+	os.WriteFile(filepath.Join(state, l.Tag+".json"), st, 0o644)
+	cache := gitcache.New(t.TempDir())
+	cache.Offline = true
+	latest := "21.0.13.11.1"
+	defer func(orig func(policy.Distribution, policy.Line) (string, error)) { latestVendorVersion = orig }(latestVendorVersion)
+	latestVendorVersion = func(d policy.Distribution, _ policy.Line) (string, error) {
+		if d.Name != "corretto" {
+			t.Fatalf("checked %s, want only the published distribution", d.Name)
+		}
+		return latest, nil
+	}
+
+	if e, _ := planLine(commonFlags{root: root}, p, l, cache, state, "", "", false, time.Now()); len(e.Reasons) != 0 {
+		t.Fatalf("current vendor release triggered a rebuild: %v", e.Reasons)
+	}
+	latest = "21.0.14.7.1"
+	e, _ := planLine(commonFlags{root: root}, p, l, cache, state, "", "", false, time.Now())
+	if !strings.Contains(strings.Join(e.Reasons, " "), "corretto 21.0.14.7.1 released") {
+		t.Fatalf("new vendor release not detected: %v", e.Reasons)
+	}
+}

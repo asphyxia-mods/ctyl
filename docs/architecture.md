@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-                 ┌──────────────── discovery (.gitlab-ci.yml watch: hourly + daily + push + trigger) ───────┐
+                 ┌──────── discovery (.gitlab-ci.yml watch: 6-hourly + daily + push + probe/trigger) ───────┐
                  │  apko lock (fresh Wolfi index, no cache)   git ls-remote/fetch OpenJDK GA tags            │
                  │  release-state/state/java_N.json           registry digest cross-check                    │
                  │                     └──────────── ctyl plan ────────────┘ → lines to rebuild + alerts     │

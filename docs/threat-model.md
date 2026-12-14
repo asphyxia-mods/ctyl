@@ -87,5 +87,5 @@ The goal of the container layout is to avoid giving an attacker extra tools if t
 * Vendor OpenPGP keys are trusted once pinned; rotating them requires a reviewed commit.
 * Wolfi's JRE pulls in X11 and ALSA client libraries. They aren't loaded on headless Minecraft servers, though they still show up in vulnerability scans.
 * The self-hosted GitLab runner VM is part of the trusted computing base. Because build, test, and publish jobs run on the same VM ([gitlab-ci.md](gitlab-ci.md)), the bit-for-bit rebuild check catches nondeterminism and external tampering, not a persistent compromise of the runner VM itself.
-* Upstream release checks run hourly at best, and CI scheduling can add minor delays.
+* Upstream release checks run every 15 minutes at best, and the single-slot CI runner can delay the triggered pipeline behind running jobs. If the probe stops (a failed unit on the runner VM), detection falls back to the 6-hourly schedule.
 * Running Minecraft servers don't get new images until they restart (see [deployment.md](deployment.md)).

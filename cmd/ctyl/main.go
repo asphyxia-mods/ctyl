@@ -31,6 +31,7 @@ var commands = []command{
 	{"accept-state", "check that a new state record may replace the recorded one", cmdAcceptState},
 	{"retire", "mark lines past their security support date unsupported in the release state", cmdRetire},
 	{"plan", "decide which lines need a rebuild", cmdPlan},
+	{"probe", "cheaply detect new Wolfi packages or upstream GA tags since the last probe", cmdProbe},
 	{"retag", "point a tag at an existing digest without rewriting the manifest", cmdRetag},
 	{"digest", "print the digest a tag points at (nothing if the tag does not exist)", cmdDigest},
 	{"policy-digest", "print the digest of a security policy directory", cmdPolicyDigest},

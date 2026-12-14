@@ -1,0 +1,9 @@
+[Unit]
+Description=ctyl release probe every 15 minutes
+
+[Timer]
+OnCalendar=*:04/15
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

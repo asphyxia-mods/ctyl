@@ -26,13 +26,42 @@ The runner is configured with `concurrent = 1`, so jobs execute sequentially whi
 
 Each job also sets `TMPDIR` inside that pipeline directory because container tests leave behind files owned by container UIDs (such as font caches) that only root can delete. A systemd tmpfiles rule clears pipeline directories after 3 days, and a daily timer prunes Docker images older than 48 hours. Minecraft server downloads are cached in `/var/lib/ctyl-ci/minecraft`. Because of this shared local directory, every ctyl job has to run on this runner.
 
+### Release probe
+
+A systemd timer on the same VM runs `scripts/probe.sh` every 15 minutes, outside the single-slot job queue. It checks two things:
+
+* **Wolfi packages:** It sends a conditional `GET` (`If-None-Match`) for each architecture's `APKINDEX.tar.gz`. When the index changed, it looks only at packages the published images contain (from `release-state`).
+* **Upstream OpenJDK:** It runs `git ls-remote` against each line's upstream repository to find new GA tags.
+* **Vendor releases:** It checks Corretto and Temurin only for lines where a vendor release can change the image. For a line published from a vendor build, it checks that vendor. For a line that is behind upstream or not verified, it checks every fallback vendor. A line on a current, verified Wolfi build makes no vendor calls. The checks are conditional requests (`If-None-Match`). The Corretto check uses the GitHub API without a token (60 requests per hour per IP, shared with CI jobs on the VM); set `GITHUB_TOKEN` in `/etc/ctyl-probe/env` if that ever runs short.
+
+When either check finds something new, the probe starts a watch pipeline with a pipeline trigger token, and that pipeline's `plan` job decides what to rebuild. The Wolfi index changes every few minutes, so most probes download it, about 9 MB per architecture. Removed versions (retention cleanup) and packages outside the images are ignored. If a trigger call fails, the probe's memo isn't updated, so the next run tries again.
+
+Setup (as root):
+
+1. Create a trigger token under **Settings → CI/CD → Pipeline trigger tokens** and save it as `/etc/ctyl-probe/trigger-token` (mode `0600`, owned by root; systemd passes it to the service as a credential).
+2. Create `/etc/ctyl-probe/env`:
+
+   ```sh
+   CTYL_PROBE_REPO=https://gitlab.com/<namespace>/<project>.git
+   CTYL_PROBE_TRIGGER_URL=https://gitlab.com/api/v4/projects/<project id>/trigger/pipeline
+   ```
+
+3. Install the units and start the timer:
+
+   ```sh
+   install -m 0644 ci/systemd/ctyl-probe.service ci/systemd/ctyl-probe.timer /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now ctyl-probe.timer
+   ```
+
+The service clones the repository into `/var/lib/ctyl-probe/src`, fast-forwards it on every run, and installs the pinned Go toolchain the first time. The first run only records a baseline; it never triggers. Check runs with `journalctl -u ctyl-probe`. A failed run (an index or tag fetch error, or a trigger error) shows up as a failed unit.
+
 ## One-time project setup
 
 1. **Settings → CI/CD → Runners:** Register both runners described above and disable **instance runners** so untagged jobs go to the local Docker runner.
 2. **Settings → CI/CD → General pipelines → Timeout:** Set to at least **3h** (test jobs request 3h, and GitLab caps jobs at the project timeout).
 3. **Settings → CI/CD → Variables:** Add `CTYL_GITLAB_TOKEN` (masked and protected). It needs `api` and `write_repository` scopes from a user allowed to push to `main` (a personal access token, or a project access token on Premium/Ultimate). The pipeline uses it to commit to `release-state` and `main` (README status) as `ctyl-bot`, and to manage alert issues. Planning and building still work without it, but nothing gets recorded. You can also set an optional read-only `GITHUB_TOKEN` to raise GitHub API rate limits during upstream OpenJDK tag checks.
 4. **Build → Pipeline schedules** (both targeting `main`):
-   * Hourly (e.g. `17 * * * *`), no variables.
+   * Every 6 hours (e.g. `17 */6 * * *`), no variables. This is the backstop for the [release probe](#release-probe): a full fresh resolution, the registry digest cross-check, retries for non-verified images, and the `prefer_fresh` vendor fallback once upstream lag passes `upstream_lag_fallback_hours`.
    * Daily (e.g. `43 4 * * *`), with `CTYL_FORCE=true` for a full rebuild, re-test, and re-gate.
 5. **Settings → General → Visibility → Container registry:** Set to *Everyone with access* so panels can pull images without logging in.
 6. If `main` is protected, make sure the token's user can push to it. The `release-state` branch is created automatically on the first recorded publication.

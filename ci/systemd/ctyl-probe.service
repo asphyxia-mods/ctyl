@@ -1,0 +1,24 @@
+# Probes Wolfi and upstream OpenJDK for releases and starts a GitLab watch
+# pipeline when the published images are affected. Setup: docs/operations.md.
+[Unit]
+Description=ctyl release probe
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=ctyl-probe
+WorkingDirectory=%S/ctyl-probe
+# CTYL_PROBE_REPO (public clone URL) and CTYL_PROBE_TRIGGER_URL.
+EnvironmentFile=/etc/ctyl-probe/env
+Environment=HOME=%S/ctyl-probe
+LoadCredential=trigger-token:/etc/ctyl-probe/trigger-token
+ExecStartPre=/bin/sh -c 'test -d src/.git || git clone -q "$CTYL_PROBE_REPO" src'
+ExecStartPre=/usr/bin/git -C src pull -q --ff-only
+ExecStart=%S/ctyl-probe/src/scripts/probe.sh %S/ctyl-probe/memo.json
+TimeoutStartSec=10min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

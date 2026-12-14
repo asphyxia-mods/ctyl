@@ -4,9 +4,10 @@
 # ci     merge requests and branch pushes: unit tests, fuzzing, policy
 #        validation, the security-gate regression, then the full build →
 #        image test → Minecraft pipeline without publication.
-# watch  default branch only. Hourly and daily schedules (daily sets
-#        CTYL_FORCE=true), "Run pipeline", trigger/API calls and pushes that
-#        change image inputs: plan, then build/test/publish what changed.
+# watch  default branch only. 6-hourly and daily schedules (daily sets
+#        CTYL_FORCE=true), "Run pipeline", trigger/API calls (including the
+#        release probe timer, ci/systemd/) and pushes that change image
+#        inputs: plan, then build/test/publish what changed.
 #
 # ctyl jobs run on the self-hosted `ctyl` runner; templates in ci/gitlab/.
 # The SAST and Secret Detection jobs are untagged.

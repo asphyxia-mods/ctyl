@@ -8,7 +8,7 @@ How it works:
 
 * **No shell or extra tools:** There is no shell, package manager, or network tooling inside the image. The static launcher (`ctyl-launch`) expands panel startup commands on its own and execs Java directly as PID 1.
 * **Verified security updates:** Before publishing, the release gate checks the JDK's embedded source commit against upstream OpenJDK git history for every known advisory. Vulnerable builds don't get promoted. If Wolfi is behind on a fix, the pipeline falls back to a signature-verified Amazon Corretto or Eclipse Temurin build.
-* **Fast turnaround:** Upstream Java releases and Wolfi packages are checked hourly, every Java line is rebuilt and re-tested daily, and emergency releases can be triggered by hand.
+* **Fast turnaround:** Upstream Java releases and Wolfi packages are checked every 15 minutes, every Java line is rebuilt and re-tested daily, and emergency releases can be triggered by hand.
 * **Signed and reproducible:** Every release is rebuilt bit-for-bit from locked inputs before signing, and ships with a keyless Cosign signature (GitLab OIDC), SPDX SBOMs, and a signed security-gate report.
 
 ## Images

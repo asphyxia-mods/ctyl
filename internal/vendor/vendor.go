@@ -49,7 +49,13 @@ type Fetcher struct {
 	Client  *http.Client
 	RootDir string // repository root, for key paths
 	OutDir  string
+	// IfNoneMatch makes release metadata lookups conditional: an unchanged
+	// response fails with ErrNotModified. ETag is the last lookup's validator.
+	IfNoneMatch string
+	ETag        string
 }
+
+var ErrNotModified = errors.New("release metadata not modified")
 
 func (f *Fetcher) client() *http.Client {
 	if f.Client != nil {
@@ -291,7 +297,7 @@ func sha256File(path string) (string, error) {
 }
 
 func (f *Fetcher) get(url string) ([]byte, error) {
-	resp, err := f.do(url)
+	resp, err := f.do(url, "")
 	if err != nil {
 		return nil, err
 	}
@@ -300,14 +306,20 @@ func (f *Fetcher) get(url string) ([]byte, error) {
 }
 
 func (f *Fetcher) getJSON(url string, v any) error {
-	data, err := f.get(url)
+	resp, err := f.do(url, f.IfNoneMatch)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	f.ETag = resp.Header.Get("ETag")
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	if err != nil {
 		return err
 	}
 	return json.Unmarshal(data, v)
 }
 
-func (f *Fetcher) do(url string) (*http.Response, error) {
+func (f *Fetcher) do(url, ifNoneMatch string) (*http.Response, error) {
 	if !strings.HasPrefix(url, "https://") {
 		return nil, fmt.Errorf("refusing non-https URL %q", url)
 	}
@@ -316,12 +328,19 @@ func (f *Fetcher) do(url string) (*http.Response, error) {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "ctyl-release-tooling")
+	if ifNoneMatch != "" {
+		req.Header.Set("If-None-Match", ifNoneMatch)
+	}
 	if tok := os.Getenv("GITHUB_TOKEN"); tok != "" && strings.HasPrefix(url, "https://api.github.com/") {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	resp, err := f.client().Do(req)
 	if err != nil {
 		return nil, err
+	}
+	if resp.StatusCode == http.StatusNotModified && ifNoneMatch != "" {
+		resp.Body.Close()
+		return nil, ErrNotModified
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
@@ -331,7 +350,7 @@ func (f *Fetcher) do(url string) (*http.Response, error) {
 }
 
 func (f *Fetcher) download(url, dest string) error {
-	resp, err := f.do(url)
+	resp, err := f.do(url, "")
 	if err != nil {
 		return err
 	}

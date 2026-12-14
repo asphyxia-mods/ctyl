@@ -16,9 +16,14 @@ import (
 	"ctyl/internal/gitcache"
 	"ctyl/internal/policy"
 	"ctyl/internal/registry"
+	"ctyl/internal/vendor"
 )
 
 var apkRevisionRE = regexp.MustCompile(`-r\d+$`)
+
+var latestVendorVersion = func(d policy.Distribution, l policy.Line) (string, error) {
+	return (&vendor.Fetcher{}).LatestVersion(d, l)
+}
 
 // PlanEntry asks CI to run the build pipeline for one line.
 type PlanEntry struct {
@@ -129,6 +134,16 @@ func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache *gitcache.Ca
 			reason("fresh resolution failed; rebuilding to surface the error")
 		case fresh != st.InputsDigest && fresh != st.DefaultCandidateInputs:
 			reason("Wolfi resolution or image sources changed (%s)", short(fresh))
+		}
+	}
+	if d, ok := p.Distributions[st.Distribution]; ok && d.Kind != "wolfi" && st.DistributionVersion != "" {
+		published := apkRevisionRE.ReplaceAllString(st.DistributionVersion, "")
+		latest, err := latestVendorVersion(d, l)
+		switch {
+		case err != nil:
+			alerts = append(alerts, fmt.Sprintf("%s: %s release check failed: %v", l.Tag, d.Name, err))
+		case latest != published:
+			reason("%s %s released (published %s)", d.Name, latest, published)
 		}
 	}
 	if st.PolicyDigest != "" && st.PolicyDigest != p.Digest {
