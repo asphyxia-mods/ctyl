@@ -9,6 +9,9 @@ After=network-online.target
 Type=oneshot
 DynamicUser=yes
 StateDirectory=ctyl-probe
+# DynamicUser state directories are mounted noexec (systemd 257+); probe.sh,
+# Go and the built ctyl run from here.
+ExecPaths=%S/ctyl-probe
 WorkingDirectory=%S/ctyl-probe
 # CTYL_PROBE_REPO (public clone URL) and CTYL_PROBE_TRIGGER_URL.
 EnvironmentFile=/etc/ctyl-probe/env
