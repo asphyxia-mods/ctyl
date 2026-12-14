@@ -361,6 +361,6 @@ jobs:
           REASON: ${{ inputs.reason }}
         run: |
           title="Release pipeline failure"
-          body=$(printf 'Run: %s\nLines: %s\nReason: %s\n\nPublished tags were **not** changed by this run. Check the gate and test logs.' "$RUN_URL" "$LINES" "$REASON")
+          body=$(printf 'Run: %s\nLines: %s\nReason: %s\n\nCheck the failed job logs. If metadata failed after promotion, the floating tag may already have moved. Verify the release state after retrying.' "$RUN_URL" "$LINES" "$REASON")
           n=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
           if [[ -n $n ]]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body" --label security-release || gh issue create --title "$title" --body "$body"; fi

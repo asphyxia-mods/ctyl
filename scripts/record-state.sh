@@ -31,15 +31,22 @@ mkdir -p "$work/state"
 shopt -s nullglob
 for f in "$new"/java_*.json; do
   tag=$(basename "$f" .json)
+  current="$work/state/$tag.json"
   rc=0
-  ctyl accept-state --record "$f" --current "$work/state/$tag.json" --registry "$repo" || rc=$?
+  ctyl accept-state --record "$f" --current "$current" --registry "$repo" || rc=$?
   case $rc in
     0) ;;
     4) log "$tag: keeping the recorded state"; continue ;;
     *) exit "$rc" ;;
   esac
-  cp "$f" "$work/state/$tag.json"
-  jq -c --arg reason "$reason" '{tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
+  previous_digest=""
+  if [[ -f $current ]]; then
+    previous_digest=$(jq -r '.digest // empty' "$current")
+  fi
+  cp "$f" "$current"
+  jq -c --arg previous "$previous_digest" --arg reason "$reason" '
+      select(.digest != $previous) |
+      {tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
       upstream_latest_ga_date, published_at, latency_hours, reason: $reason}' "$f" >> "$work/state/latency.jsonl"
 done
 # Lines whose candidates were all rejected: keep the published digest, but

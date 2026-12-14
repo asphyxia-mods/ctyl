@@ -38,7 +38,13 @@ The `rebuild_reasons` field compares each new image directly against the previou
 
 Each state record also keeps a short `changelog`: one entry per newly published digest, newest first, rotated to the last five. An entry lists the concrete differences from the previous image: Java version, distribution, or package revision moves, and non-Java Wolfi package bumps grouped by source package (for example `glibc 2.44-r35 → 2.44-r36`). Additions and removals are listed too, as are changes seen on only one architecture, and long lists are capped. When nothing else explains a new digest, the image source revisions are shown. Identical daily rebuilds don't add entries. The changelog is rendered in `STATUS.md` on `release-state` and in a collapsed section of the README status.
 
-Both CI workflows use `scripts/metadata.sh` to look up the previous record. A missing branch or new tag starts a fresh history. If Git fails or the previous record is invalid, the publish job fails without replacing the history. Resolve the error and retry the job.
+Both CI workflows use `scripts/metadata.sh` to look up the previous record. A missing branch or new tag starts a fresh history. If Git fails or the previous record is invalid, the publish job fails without replacing the history.
+
+### Recovering a GitLab publication after a metadata failure
+
+The floating tag can move before the publish job writes its state artifact. Once the error is resolved, retry `publish:java_<N>` in the same child pipeline. If the tag already points at the tested digest, promotion leaves it in place and the job regenerates the artifact from the previous history. If the original attempt never wrote metadata, the publication time reflects the successful retry.
+
+Check that `record` runs with the new artifact. Retry it if it already ran without that artifact. Only this job commits `release-state` and refreshes the README. It checks the live tag and run ID before accepting the record. Recording the same digest again preserves the changelog and adds no duplicate latency entry.
 
 ## Emergency security release
 

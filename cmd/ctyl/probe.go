@@ -38,9 +38,20 @@ type VendorMemo struct {
 
 type IndexMemo struct {
 	ETag string `json:"etag"`
-	// Versions lists every indexed version of the packages the published
-	// images contain.
+	// Versions includes every watched name, even if the index has no match.
 	Versions map[string][]string `json:"versions"`
+}
+
+func (m IndexMemo) etagFor(watched map[string]bool) string {
+	if len(m.Versions) != len(watched) {
+		return ""
+	}
+	for name := range m.Versions {
+		if !watched[name] {
+			return ""
+		}
+	}
+	return m.ETag
 }
 
 type ProbeResult struct {
@@ -172,7 +183,7 @@ func (pr prober) probe(prev ProbeMemo, p *policy.Policy, now time.Time, stateDir
 	}
 	for _, arch := range archs {
 		old, seen := prev.Indexes[arch]
-		cur, err := pr.fetchIndex(arch, old.ETag, watched[arch])
+		cur, err := pr.fetchIndex(arch, old.etagFor(watched[arch]), watched[arch])
 		switch {
 		case err != nil:
 			res.Errors = append(res.Errors, fmt.Sprintf("%s index: %v", arch, err))
@@ -272,6 +283,9 @@ func (pr prober) fetchIndex(arch, etag string, watched map[string]bool) (*IndexM
 	defer resp.Body.Close()
 	switch resp.StatusCode {
 	case http.StatusNotModified:
+		if etag == "" {
+			return nil, fmt.Errorf("GET %s: unexpected 304 without a cached index", req.URL)
+		}
 		return nil, nil
 	case http.StatusOK:
 	default:
@@ -281,6 +295,11 @@ func (pr prober) fetchIndex(arch, etag string, watched map[string]bool) (*IndexM
 	if err != nil {
 		return nil, err
 	}
+	for name := range watched {
+		if _, ok := versions[name]; !ok {
+			versions[name] = []string{}
+		}
+	}
 	return &IndexMemo{ETag: resp.Header.Get("ETag"), Versions: versions}, nil
 }
 
@@ -289,8 +308,12 @@ func (pr prober) fetchIndex(arch, etag string, watched map[string]bool) (*IndexM
 func publishedVersions(arch string, old, cur map[string][]string) []string {
 	var added []string
 	for name, versions := range cur {
+		previous, watched := old[name]
+		if !watched {
+			continue
+		}
 		for _, v := range versions {
-			if !slices.Contains(old[name], v) {
+			if !slices.Contains(previous, v) {
 				added = append(added, name+" "+v)
 			}
 		}

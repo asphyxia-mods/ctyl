@@ -161,6 +161,6 @@ stages: [build, test, publish, record]
   when: on_failure
   script:
     - |
-      body=$(printf 'Pipeline: %s\nReason: %s\n\nPublished tags were **not** changed by the failed jobs. Check the gate and test logs.' \
+      body=$(printf 'Pipeline: %s\nReason: %s\n\nCheck the failed job logs. If metadata failed after promotion, the floating tag may already have moved. Retry the publish job and ensure the record job runs with its new artifact.' \
         "$CI_PIPELINE_URL" "$CTYL_REASON")
       scripts/gitlab-issue.sh report "Release pipeline failure" "$body"

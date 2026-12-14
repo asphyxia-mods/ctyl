@@ -30,7 +30,7 @@ Each job also sets `TMPDIR` inside that pipeline directory because container tes
 
 A systemd timer on the same VM runs `scripts/probe.sh` every 15 minutes, outside the single-slot job queue. It checks three release sources.
 
-* **Wolfi packages:** It sends a conditional `GET` (`If-None-Match`) for each architecture's `APKINDEX.tar.gz`. When the index changed, it looks only at packages the published images contain (from `release-state`).
+* **Wolfi packages:** For each architecture, the probe tracks the package names in the published images from `release-state`. It reuses the ETag for `APKINDEX.tar.gz` only while that set of names stays the same. Adding or removing a name forces a fresh download. Newly watched packages get a baseline, while new versions of previously watched packages still trigger a pipeline.
 * **Upstream OpenJDK:** It runs `git ls-remote` against each line's upstream repository to find new GA tags.
 * **Vendor releases:** For any line that is behind upstream or unverified, the probe checks every fallback vendor, including when the published image already uses Corretto or Temurin. For current, verified lines, it checks just the published vendor and skips vendor checks for Wolfi images. The checks use conditional requests (`If-None-Match`). The Corretto check uses the GitHub API without a token (60 requests per hour per IP, shared with CI jobs on the VM). Set `GITHUB_TOKEN` in `/etc/ctyl-probe/env` if that ever runs short.
 

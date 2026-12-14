@@ -145,6 +145,57 @@ func TestProbeSkipsDownloadWhenETagMatches(t *testing.T) {
 	}
 }
 
+func TestProbeRefreshesBaselineWhenWatchedPackagesChange(t *testing.T) {
+	pr, repo, _, p, stateDir := probeFixture(t)
+	archs := []string{"x86_64"}
+	memo, _ := pr.probe(ProbeMemo{}, p, probeNow, stateDir, archs)
+	publish := func(packages ...string) {
+		writeProbeState(t, stateDir, State{Tag: "java_21", Distribution: "wolfi", Status: "verified",
+			Packages: map[string][]string{"x86_64": packages}})
+	}
+	checkBaseline := func(fetches int) {
+		t.Helper()
+		next, res := pr.probe(memo, p, probeNow, stateDir, archs)
+		if res.Changed || len(res.Errors) != 0 || repo.fetches != fetches {
+			t.Fatalf("want a quiet baseline with %d downloads, got %d: %+v", fetches, repo.fetches, res)
+		}
+		memo = next
+	}
+
+	publish("glibc=2.44-r35", "curl=8.17.0-r0")
+	checkBaseline(2)
+	versions := memo.Indexes["x86_64"].Versions
+	if _, removed := versions["openjdk-21-jre"]; removed || len(versions["curl"]) != 1 {
+		t.Fatalf("stale package set after publication: %v", versions)
+	}
+	publish("curl=8.17.0-r0", "glibc=2.44-r35", "ctyl-launch=1-r0")
+	checkBaseline(3)
+	publish("ctyl-launch=2-r0", "glibc=2.44-r35", "curl=8.17.0-r0")
+	checkBaseline(3)
+	publish("curl=8.17.0-r0")
+	checkBaseline(4)
+	checkBaseline(4)
+
+	repo.etag, repo.index = `"2"`, "P:curl\nV:8.17.0-r1\n"
+	_, res := pr.probe(memo, p, probeNow, stateDir, archs)
+	if !res.Changed || len(res.Reasons) != 1 || !strings.Contains(res.Reasons[0], "curl 8.17.0-r1") {
+		t.Fatalf("new release for newly watched package missed: %+v", res)
+	}
+}
+
+func TestProbeDetectsUpdatesDuringWatchSetChange(t *testing.T) {
+	pr, repo, _, p, stateDir := probeFixture(t)
+	archs := []string{"x86_64"}
+	memo, _ := pr.probe(ProbeMemo{}, p, probeNow, stateDir, archs)
+	writeProbeState(t, stateDir, State{Tag: "java_21", Distribution: "wolfi", Status: "verified",
+		Packages: map[string][]string{"x86_64": {"glibc=2.44-r35", "curl=8.17.0-r0"}}})
+	repo.etag, repo.index = `"2"`, "P:glibc\nV:2.44-r36\n\nP:curl\nV:8.17.0-r0\n"
+	_, res := pr.probe(memo, p, probeNow, stateDir, archs)
+	if !res.Changed || len(res.Reasons) != 1 || res.Reasons[0] != "Wolfi x86_64 published glibc 2.44-r36" {
+		t.Fatalf("expected only the existing package update: %+v", res)
+	}
+}
+
 func TestProbeReportsNewUpstreamGA(t *testing.T) {
 	pr, _, tags, p, stateDir := probeFixture(t)
 	memo, _ := pr.probe(ProbeMemo{}, p, probeNow, stateDir, []string{"x86_64"})
