@@ -21,6 +21,7 @@ import (
 
 	"github.com/ProtonMail/go-crypto/openpgp"
 
+	"ctyl/internal/evaluate"
 	"ctyl/internal/launch"
 	"ctyl/internal/policy"
 )
@@ -58,10 +59,25 @@ type Fetcher struct {
 var ErrNotModified = errors.New("release metadata not modified")
 
 func (f *Fetcher) client() *http.Client {
-	if f.Client != nil {
-		return f.Client
+	base := f.Client
+	if base == nil {
+		base = &http.Client{Timeout: 30 * time.Minute}
 	}
-	return &http.Client{Timeout: 30 * time.Minute}
+	c := *base
+	prev := c.CheckRedirect
+	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if req.URL.Scheme != "https" {
+			return fmt.Errorf("refusing redirect to non-https URL %q", req.URL)
+		}
+		if prev != nil {
+			return prev(req, via)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	return &c
 }
 
 var versionRE = regexp.MustCompile(`^[0-9][0-9A-Za-z.+_-]*$`)
@@ -78,10 +94,16 @@ func (f *Fetcher) LatestVersion(d policy.Distribution, l policy.Line) (string, e
 		if err := f.getJSON(policy.Expand(d.ReleasesAPI, l), &releases); err != nil {
 			return "", err
 		}
+		best := ""
 		for _, r := range releases {
 			if !r.Prerelease && !r.Draft && versionRE.MatchString(r.TagName) {
-				return r.TagName, nil
+				if best == "" || evaluate.CompareVersions(r.TagName, best) > 0 {
+					best = r.TagName
+				}
 			}
+		}
+		if best != "" {
+			return best, nil
 		}
 		return "", fmt.Errorf("corretto %d: no releases", l.Major)
 	case "temurin":
@@ -199,11 +221,11 @@ func (f *Fetcher) Fetch(d policy.Distribution, l policy.Line, version string, ar
 		a.TopDir = top
 		if b.Release == nil {
 			b.Release = rel
-		} else if rel["JAVA_RUNTIME_VERSION"] != b.Release["JAVA_RUNTIME_VERSION"] || rel["SOURCE"] != b.Release["SOURCE"] {
+		} else if releaseRuntimeVersion(rel) != releaseRuntimeVersion(b.Release) || rel["SOURCE"] != b.Release["SOURCE"] {
 			return nil, fmt.Errorf("architectures disagree on runtime version or source: %v vs %v", rel, b.Release)
 		}
-		if want := expectedArch(arch); rel["OS_ARCH"] != want {
-			return nil, fmt.Errorf("%s: release OS_ARCH %q, expected %q", a.URL, rel["OS_ARCH"], want)
+		if err := validateArch(arch, rel["OS_ARCH"]); err != nil {
+			return nil, fmt.Errorf("%s: %w", a.URL, err)
 		}
 		if rel["LIBC"] != "" && rel["LIBC"] != "gnu" {
 			return nil, fmt.Errorf("%s: LIBC=%s, glibc build required", a.URL, rel["LIBC"])
@@ -214,11 +236,28 @@ func (f *Fetcher) Fetch(d policy.Distribution, l policy.Line, version string, ar
 	return b, nil
 }
 
-func expectedArch(arch string) string {
-	if arch == "x86_64" {
-		return "x86_64"
+func releaseRuntimeVersion(rel map[string]string) string {
+	if v := rel["JAVA_RUNTIME_VERSION"]; v != "" {
+		return v
 	}
-	return "aarch64"
+	return rel["JAVA_VERSION"]
+}
+
+func validateArch(arch, osArch string) error {
+	switch arch {
+	case "x86_64":
+		if osArch == "x86_64" || osArch == "amd64" {
+			return nil
+		}
+		return fmt.Errorf("release OS_ARCH %q, expected x86_64 or amd64", osArch)
+	case "aarch64":
+		if osArch == "aarch64" {
+			return nil
+		}
+		return fmt.Errorf("release OS_ARCH %q, expected aarch64", osArch)
+	default:
+		return fmt.Errorf("unsupported architecture %q", arch)
+	}
 }
 
 func (f *Fetcher) keyring(d policy.Distribution) (openpgp.EntityList, error) {
@@ -266,6 +305,7 @@ func readRelease(archive string) (map[string]string, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	defer gz.Close()
 	tr := tar.NewReader(gz)
 	for {
 		h, err := tr.Next()

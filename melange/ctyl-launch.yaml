@@ -17,7 +17,7 @@ environment:
     repositories:
       - https://packages.wolfi.dev/os
     keyring:
-      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+      - ./keys/wolfi-signing.rsa.pub
     packages:
       - busybox
       - go-1.27
@@ -45,7 +45,7 @@ test:
       repositories:
         - https://packages.wolfi.dev/os
       keyring:
-        - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+        - ./keys/wolfi-signing.rsa.pub
       # The test sandbox needs a shell to run the steps; the runtime image does not.
       packages:
         - busybox

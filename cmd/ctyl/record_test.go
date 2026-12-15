@@ -108,11 +108,11 @@ func TestRetireMarksLinesPastSupport(t *testing.T) {
 }
 
 func TestDigestFailsUnlessTheTagIsConfirmedMissing(t *testing.T) {
+	manifest := []byte(`{"mediaType":"application/vnd.oci.image.index.v1+json"}`)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v2/o/ctyl/manifests/java_21":
-			w.Header().Set("Docker-Content-Digest", digestNew)
-			w.Write([]byte(`{"mediaType":"application/vnd.oci.image.index.v1+json"}`))
+			w.Write(manifest)
 		case "/v2/o/ctyl/manifests/java_8":
 			http.Error(w, `{"errors":[{"code":"MANIFEST_UNKNOWN"}]}`, http.StatusNotFound)
 		default:
@@ -152,5 +152,25 @@ func TestMarkRequiresARejectionForTheRecordedLine(t *testing.T) {
 	}
 	if got, err := readState(state); err != nil || got.GateRunID != 100 || got.Status != evaluate.StatusVerified {
 		t.Errorf("state after invalid reports: %+v, error %v", got, err)
+	}
+}
+
+func TestMarkMergesFindingsAcrossArchitectures(t *testing.T) {
+	dir := t.TempDir()
+	state, report := filepath.Join(dir, "java_21.json"), filepath.Join(dir, "gate.json")
+	writeJSON(state, State{Line: 21, Tag: "java_21", Digest: digestOld, Status: evaluate.StatusVerified, GateRunID: 100})
+	writeJSON(report, GateResult{
+		Line: 21, Tag: "java_21", Status: evaluate.StatusVulnerable, Promotable: false, RunID: 200,
+		Reports: []evaluate.Report{
+			{Arch: "x86_64", Findings: []evaluate.Finding{{Advisory: "CVE-1", Severity: "critical", Status: evaluate.FindingFixed}}},
+			{Arch: "aarch64", Findings: []evaluate.Finding{{Advisory: "CVE-1", Severity: "critical", Status: evaluate.FindingVulnerable, Blocking: true}}},
+		},
+	})
+	if err := cmdMark([]string{"--report", report, "--state", state}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readState(state)
+	if err != nil || len(got.Findings) != 1 || got.Findings[0].Status != evaluate.FindingVulnerable || !got.Findings[0].Blocking {
+		t.Fatalf("merged findings = %+v, err = %v", got.Findings, err)
 	}
 }

@@ -121,7 +121,14 @@ func (p *parser) endWord() error {
 		for _, f := range fields {
 			value.WriteString(f.literal())
 		}
-		p.cmd.Assignments = append(p.cmd.Assignments, Assignment{name, value.String()})
+		v := value.String()
+		if strings.IndexByte(v, 0) >= 0 {
+			return &ExpansionError{fmt.Sprintf("assignment %s contains a NUL byte", name)}
+		}
+		if len(v) > MaxArgBytes {
+			return &ExpansionError{fmt.Sprintf("assignment %s is %d bytes, limit is %d", name, len(v), MaxArgBytes)}
+		}
+		p.cmd.Assignments = append(p.cmd.Assignments, Assignment{name, v})
 		return nil
 	}
 
@@ -516,8 +523,20 @@ func (p *parser) lookup(name string) (string, error) {
 
 // substitutionBody returns the text between "$(" and its matching ")".
 func (p *parser) substitutionBody() (string, error) {
-	start := p.pos
-	i := p.pos + 2
+	end, err := p.scanSubstitution(p.pos, 0)
+	if err != nil {
+		return "", err
+	}
+	body := p.src[p.pos+2 : end]
+	p.pos = end + 1
+	return body, nil
+}
+
+func (p *parser) scanSubstitution(start, nest int) (int, error) {
+	if nest > maxIdiomDepth {
+		return 0, p.syntaxErr(start, "command substitutions nested too deeply")
+	}
+	i := start + 2
 	depth := 1
 	for i < len(p.src) {
 		switch p.src[i] {
@@ -527,36 +546,53 @@ func (p *parser) substitutionBody() (string, error) {
 		case '\'':
 			end := strings.IndexByte(p.src[i+1:], '\'')
 			if end < 0 {
-				return "", p.syntaxErr(i, "unterminated single quote")
+				return 0, p.syntaxErr(i, "unterminated single quote")
 			}
 			i += end + 2
 			continue
 		case '"':
-			j := i + 1
-			for j < len(p.src) && p.src[j] != '"' {
-				if p.src[j] == '\\' {
-					j++
-				}
-				j++
+			next, err := p.scanDoubleQuotedEnd(i, nest)
+			if err != nil {
+				return 0, err
 			}
-			if j >= len(p.src) {
-				return "", p.syntaxErr(i, "unterminated double quote")
-			}
-			i = j + 1
+			i = next
 			continue
 		case '(':
 			depth++
 		case ')':
 			depth--
 			if depth == 0 {
-				body := p.src[p.pos+2 : i]
-				p.pos = i + 1
-				return body, nil
+				return i, nil
 			}
 		}
 		i++
 	}
-	return "", p.syntaxErr(start, "unterminated $(")
+	return 0, p.syntaxErr(start, "unterminated $(")
+}
+
+func (p *parser) scanDoubleQuotedEnd(start, nest int) (int, error) {
+	j := start + 1
+	for j < len(p.src) {
+		switch p.src[j] {
+		case '"':
+			return j + 1, nil
+		case '\\':
+			j += 2
+		case '$':
+			if strings.HasPrefix(p.src[j:], "$(") && !strings.HasPrefix(p.src[j:], "$((") {
+				end, err := p.scanSubstitution(j, nest+1)
+				if err != nil {
+					return 0, err
+				}
+				j = end + 1
+			} else {
+				j++
+			}
+		default:
+			j++
+		}
+	}
+	return 0, p.syntaxErr(start, "unterminated double quote")
 }
 
 // backtick parses `...` at p.pos and evaluates it as an idiom.

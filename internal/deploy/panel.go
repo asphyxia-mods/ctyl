@@ -62,7 +62,10 @@ func (c *client) do(method, path string, body, out any) error {
 		return err
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return err
+	}
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("%s %s: %s: %s", method, path, resp.Status, bytes.TrimSpace(data))
 	}
@@ -74,7 +77,8 @@ func (c *client) do(method, path string, body, out any) error {
 
 func newClient(base, token string) (*client, error) {
 	u, err := url.Parse(base)
-	if err != nil || (u.Scheme != "https" && u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
+	isLocalHTTP := u != nil && u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1")
+	if err != nil || (u.Scheme != "https" && !isLocalHTTP) {
 		return nil, fmt.Errorf("panel URL must be https (got %q)", base)
 	}
 	if token == "" {
@@ -85,11 +89,14 @@ func newClient(base, token string) (*client, error) {
 
 // Pterodactyl implements the Pterodactyl Panel client API
 // (https://pterodactyl.io API reference, /api/client).
-type Pterodactyl struct{ c *client }
+type Pterodactyl struct {
+	c              *client
+	OwnServersOnly bool
+}
 
 func NewPterodactyl(base, token string) (*Pterodactyl, error) {
 	c, err := newClient(base, token)
-	return &Pterodactyl{c}, err
+	return &Pterodactyl{c: c}, err
 }
 
 func (p *Pterodactyl) Name() string { return "pterodactyl" }
@@ -112,7 +119,11 @@ func (p *Pterodactyl) Servers() ([]Server, error) {
 				} `json:"pagination"`
 			} `json:"meta"`
 		}
-		if err := p.c.do(http.MethodGet, fmt.Sprintf("/api/client?type=admin-all&page=%d", page), nil, &resp); err != nil {
+		endpoint := fmt.Sprintf("/api/client?type=admin-all&page=%d", page)
+		if p.OwnServersOnly {
+			endpoint = fmt.Sprintf("/api/client?page=%d", page)
+		}
+		if err := p.c.do(http.MethodGet, endpoint, nil, &resp); err != nil {
 			return nil, err
 		}
 		for _, d := range resp.Data {
@@ -151,6 +162,9 @@ func (p *Pterodactyl) Backup(id, name string, timeout time.Duration) error {
 	}
 	if err := p.c.do(http.MethodPost, "/api/client/servers/"+url.PathEscape(id)+"/backups", map[string]any{"name": name}, &created); err != nil {
 		return err
+	}
+	if created.Attributes.UUID == "" {
+		return errors.New("backup creation response did not include a backup UUID")
 	}
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
@@ -205,7 +219,7 @@ func (p *Calagopus) Servers() ([]Server, error) {
 		for _, s := range resp.Servers.Data {
 			out = append(out, Server{ID: s.UUID, UUID: s.UUID, Name: s.Name, Image: s.Image})
 		}
-		if len(resp.Servers.Data) == 0 || page*resp.Servers.PerPage >= resp.Servers.Total {
+		if len(resp.Servers.Data) == 0 || len(out) >= resp.Servers.Total || (resp.Servers.PerPage > 0 && page*resp.Servers.PerPage >= resp.Servers.Total) {
 			return out, nil
 		}
 	}

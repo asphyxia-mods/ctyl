@@ -39,6 +39,8 @@ func TestInvalidPoliciesRejected(t *testing.T) {
 		"abbreviated commit":        "kind: baseline\nline: 17\nrequire_commit: 8ea73158\nreason: x\napproved_by: me\nevidence: [https://x]\nexpires: 2030-01-01\n",
 		"unknown field":             "kind: baseline\nline: 17\nrequire_commit: 8ea73158afc9f2c62f72df68beb8723032bf695e\nreason: x\napproved_by: me\nevidence: [https://x]\nexpires: 2030-01-01\nskip_gate: true\n",
 		"unknown line":              "kind: verify\nadvisory: CVE-1\nline: 26\ndistribution: wolfi\nruntime_version: x\nreason: x\napproved_by: me\nevidence: [https://x]\nexpires: 2030-01-01\n",
+		"verify unknown advisory":   "kind: verify\nadvisory: CVE-2099-0000\nline: 17\ndistribution: wolfi\nruntime_version: x\nreason: x\napproved_by: me\nevidence: [https://x]\nexpires: 2030-01-01\n",
+		"verify unknown dist":       "kind: verify\nadvisory: CVE-2026-114938\nline: 17\ndistribution: wolli\nruntime_version: x\nreason: x\napproved_by: me\nevidence: [https://x]\nexpires: 2030-01-01\n",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -29,8 +29,8 @@ jq -c . "$work/result.json"
 if jq -e .changed "$work/result.json" >/dev/null; then
   token=${CTYL_PROBE_TRIGGER_TOKEN:-$(cat "${CREDENTIALS_DIRECTORY:?no trigger token}/trigger-token")}
   reason="probe: $(jq -r '.reasons | join(" | ")' "$work/result.json" | cut -c1-300)"
-  curl -sSf --retry 3 -o /dev/null -X POST \
-    --form-string "token=$token" --form-string "ref=$ref" \
+  printf 'form-string = "token=%s"\n' "$token" | curl -sSf --retry 3 -o /dev/null -X POST \
+    --config - --form-string "ref=$ref" \
     --form-string "variables[CTYL_REASON]=$reason" "$trigger_url"
   echo "started a watch pipeline on $ref"
 fi

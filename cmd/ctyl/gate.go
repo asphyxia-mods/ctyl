@@ -144,6 +144,36 @@ var statusRank = map[string]int{
 	evaluate.StatusVerified: 0, evaluate.StatusAwaiting: 1, evaluate.StatusVulnerable: 2, evaluate.StatusUnsupported: 3,
 }
 
+var findingRank = map[string]int{
+	evaluate.FindingNotAffected: 0,
+	evaluate.FindingFixed:       1,
+	evaluate.FindingAwaiting:    2,
+	evaluate.FindingVulnerable:  3,
+}
+
+func mergeFindings(reports []evaluate.Report) []evaluate.Finding {
+	var order []string
+	byAdv := map[string]evaluate.Finding{}
+	for _, r := range reports {
+		for _, f := range r.Findings {
+			prev, seen := byAdv[f.Advisory]
+			if !seen {
+				order = append(order, f.Advisory)
+				byAdv[f.Advisory] = f
+				continue
+			}
+			if findingRank[f.Status] > findingRank[prev.Status] || (findingRank[f.Status] == findingRank[prev.Status] && f.Blocking && !prev.Blocking) {
+				byAdv[f.Advisory] = f
+			}
+		}
+	}
+	out := make([]evaluate.Finding, 0, len(order))
+	for _, adv := range order {
+		out = append(out, byAdv[adv])
+	}
+	return out
+}
+
 func worstStatus(reports []evaluate.Report) string {
 	worst := evaluate.StatusVerified
 	for _, r := range reports {
@@ -323,8 +353,9 @@ func cmdMetadata(args []string) error {
 	}
 	if len(g.Reports) > 0 {
 		r := g.Reports[0]
-		s.DistributionVersion, s.RuntimeVersion, s.SourceCommit, s.SourceRepo, s.Findings = r.DistVersion, r.RuntimeVersion, r.SourceCommit, r.SourceRepo, r.Findings
+		s.DistributionVersion, s.RuntimeVersion, s.SourceCommit, s.SourceRepo = r.DistVersion, r.RuntimeVersion, r.SourceCommit, r.SourceRepo
 		s.JavaReleaseDate = r.JavaReleaseDate
+		s.Findings = mergeFindings(g.Reports)
 	}
 	origins := map[string]string{}
 	for arch, pkgs := range g.Packages {
@@ -394,7 +425,7 @@ func cmdMark(args []string) error {
 	s.Status, s.Reasons, s.PolicyDigest, s.GateRunID, s.CheckedAt = g.Status, g.Reasons, g.PolicyDigest, g.RunID, now.Format(time.RFC3339)
 	s.UpstreamGA, s.BehindUpstream = g.UpstreamGA, g.BehindUp
 	if len(g.Reports) > 0 {
-		s.Findings = g.Reports[0].Findings
+		s.Findings = mergeFindings(g.Reports)
 	}
 	if s.Status == evaluate.StatusVerified {
 		s.Status = evaluate.StatusAwaiting

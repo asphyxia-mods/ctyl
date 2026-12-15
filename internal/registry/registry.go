@@ -1,5 +1,5 @@
-// Package registry reads published image metadata from an OCI registry with
-// anonymous (or GITHUB_TOKEN) pull access.
+// Package registry reads and retags published image metadata from an OCI
+// registry using anonymous pull or REGISTRY_USERNAME / REGISTRY_TOKEN.
 package registry
 
 import (
@@ -65,11 +65,22 @@ func Get(repo, reference string) (*Manifest, error) {
 	default:
 		return nil, fmt.Errorf("GET %s: %s", u, resp.Status)
 	}
-	var m Manifest
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&m); err != nil {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
 		return nil, err
 	}
-	m.Digest = resp.Header.Get("Docker-Content-Digest")
+	computed := digestOf(raw)
+	if header := resp.Header.Get("Docker-Content-Digest"); header != "" && header != computed {
+		return nil, fmt.Errorf("GET %s: digest mismatch (header %s, body %s)", u, header, computed)
+	}
+	if strings.HasPrefix(reference, "sha256:") && reference != computed {
+		return nil, fmt.Errorf("GET %s: digest mismatch (requested %s, body %s)", u, reference, computed)
+	}
+	var m Manifest
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	m.Digest = computed
 	return &m, nil
 }
 
@@ -88,7 +99,7 @@ func request(u, token string) (*http.Response, error) {
 var paramRE = regexp.MustCompile(`(\w+)="([^"]*)"`)
 
 func fetchToken(challenge string) (string, error) {
-	if !strings.HasPrefix(challenge, "Bearer ") {
+	if len(challenge) < 7 || !strings.EqualFold(challenge[:7], "Bearer ") {
 		return "", fmt.Errorf("unsupported auth challenge %q", challenge)
 	}
 	params := map[string]string{}

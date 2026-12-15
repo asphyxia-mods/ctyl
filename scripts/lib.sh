@@ -10,7 +10,7 @@ export PATH="$repo_root/.tools/bin:$PATH"
 # Paths whose content ends up in images. The revision annotation names the
 # last commit touching them, so commits that only change docs or advisories
 # rebuild to the identical digest instead of publishing a new image.
-image_input_paths=(go.mod cmd/ctyl-launch internal/startup internal/launch melange images keys
+image_input_paths=(go.mod cmd/ctyl-launch internal/startup internal/launch internal/render melange images keys
   policy/java-lines.yaml policy/distributions.yaml)
 
 # Timestamps inside locally built packages and images come from the last

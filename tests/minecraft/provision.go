@@ -256,7 +256,9 @@ func mavenInstaller(base, group, artifact, version string) (string, error) {
 	if resp, err := httpClient.Do(req); err == nil {
 		if resp.StatusCode == 200 {
 			b, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-			sum = strings.Fields(string(b) + " ")[0]
+			if fields := strings.Fields(string(b)); len(fields) > 0 {
+				sum = fields[0]
+			}
 		}
 		resp.Body.Close()
 	}
@@ -265,7 +267,9 @@ func mavenInstaller(base, group, artifact, version string) (string, error) {
 		if resp, err := httpClient.Get(path + ".sha1"); err == nil {
 			if resp.StatusCode == 200 {
 				b, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-				sum, algo = strings.Fields(string(b) + " ")[0], "sha1"
+				if fields := strings.Fields(string(b)); len(fields) > 0 {
+					sum, algo = fields[0], "sha1"
+				}
 			}
 			resp.Body.Close()
 		}

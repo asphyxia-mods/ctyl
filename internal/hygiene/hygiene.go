@@ -24,6 +24,7 @@ var ForbiddenExecutables = []string{
 	"python", "python3", "perl", "ruby", "node", "lua", "php",
 	"su", "sudo", "doas", "login", "passwd", "crond", "cron", "syslogd", "rsyslogd",
 	"systemctl", "init", "tini", "supervisord", "mount", "umount", "chroot",
+	"aserver",
 }
 
 // ForbiddenPackages must not be installed.

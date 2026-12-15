@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -310,7 +312,7 @@ func (pr prober) fetchIndex(arch, etag string, watched map[string]bool) (*IndexM
 	default:
 		return nil, fmt.Errorf("GET %s: %s", req.URL, resp.Status)
 	}
-	versions, err := apkindex.Versions(resp.Body, watched)
+	versions, err := apkindex.Versions(io.LimitReader(resp.Body, 64<<20), watched)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +350,9 @@ func publishedVersions(arch string, old, cur map[string][]string) []string {
 }
 
 func lsRemoteTags(repo string) (map[string]string, error) {
-	cmd := exec.Command("git", "ls-remote", "--tags", "--refs", repo)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "ls-remote", "--tags", "--refs", repo)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	out, err := cmd.Output()
 	if err != nil {

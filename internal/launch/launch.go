@@ -135,9 +135,29 @@ func checkIdentity(euid int, uidMap string, allowRoot bool) error {
 }
 
 func isInitialUserNamespace(uidMap string) bool {
-	fields := strings.Fields(uidMap)
-	// An unreadable map is treated as the initial namespace: fail closed.
-	return len(fields) == 0 || (len(fields) == 3 && fields[0] == "0" && fields[1] == "0" && fields[2] == "4294967295")
+	foundRoot := false
+	for _, line := range strings.Split(uidMap, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) != 3 {
+			return true
+		}
+		inside, err1 := strconv.ParseUint(fields[0], 10, 64)
+		outside, err2 := strconv.ParseUint(fields[1], 10, 64)
+		length, err3 := strconv.ParseUint(fields[2], 10, 64)
+		if err1 != nil || err2 != nil || err3 != nil {
+			return true
+		}
+		if inside == 0 && length > 0 {
+			foundRoot = true
+			if outside == 0 {
+				return true
+			}
+		}
+	}
+	return !foundRoot
 }
 
 func applyDefaults(env *environment, cfg Config) {

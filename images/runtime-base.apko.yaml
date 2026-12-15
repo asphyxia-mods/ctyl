@@ -5,7 +5,7 @@ contents:
   keyring:
     - ./keys/wolfi-signing.rsa.pub
     # Ephemeral per-build key for packages built by melange in this repository
-    # (the launcher and, when used, vendor JDK repackagings). See docs/build.md.
+    # (the launcher and, when used, vendor JDK repackagings). See docs/reproducibility.md.
     - ./build/packages/ctyl-local.rsa.pub
   repositories:
     - https://packages.wolfi.dev/os
@@ -52,6 +52,9 @@ paths:
   - path: /etc/apk/keys/ctyl-local.rsa.pub
     type: empty-file
     permissions: 0o644
+  - path: /usr/bin/aserver
+    type: permissions
+    permissions: 0o000
   - path: /tmp
     type: directory
     uid: 0

@@ -37,13 +37,14 @@ jobs:
       - name: Unit tests (including real upstream fix-verification regression tests)
         env:
           CTYL_NETWORK_TESTS: "1"
-        run: go test -count=1 -race ./internal/... ./cmd/...
+          CTYL_MC_TESTS: "0"
+        run: go test -count=1 -race ./internal/... ./cmd/... ./tests/minecraft/
       - name: Fuzz the startup parser
         run: go test -run XXX -fuzz FuzzParse -fuzztime 90s ./internal/startup/
       - name: Shell scripts and workflows
         run: |
           shellcheck -x scripts/*.sh tests/security/*.sh
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          actionlint
       - name: Policy validation and supported lines
         id: lines
         run: |

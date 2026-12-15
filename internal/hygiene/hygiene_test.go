@@ -82,6 +82,7 @@ func TestHygieneFindsRegressions(t *testing.T) {
 	entries := []entry{
 		{name: "bin", typ: tar.TypeSymlink, linkname: "usr/bin"},
 		{name: "usr/bin/", typ: tar.TypeDir, mode: 0o755},
+		{name: "usr/bin/aserver", typ: tar.TypeReg, mode: 0o755, body: []byte("x")},
 		{name: "usr/bin/busybox", typ: tar.TypeReg, mode: 0o755, body: []byte("x")},
 		{name: "usr/bin/sh", typ: tar.TypeSymlink, linkname: "busybox"},
 		{name: "usr/bin/su", typ: tar.TypeReg, mode: 0o4755, body: []byte("x")},
@@ -96,6 +97,7 @@ func TestHygieneFindsRegressions(t *testing.T) {
 	}
 	got := strings.Join(check(t, entries, "0", Options{Entrypoint: "/usr/bin/ctyl-launch", DisableExecutables: []string{"/usr/lib/jvm/x/bin/rmiregistry"}}), "\n")
 	for _, want := range []string{
+		`/usr/bin/aserver: forbidden executable "aserver"`,
 		`/usr/bin/busybox: forbidden executable "busybox"`,
 		`/usr/bin/sh: forbidden executable "sh"`,
 		`/usr/bin/su: setuid/setgid`,

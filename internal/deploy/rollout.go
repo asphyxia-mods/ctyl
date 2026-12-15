@@ -5,6 +5,7 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -210,6 +211,9 @@ func (o Options) logf(format string, args ...any) {
 // Apply updates one server: optional backup, graceful stop (never forced),
 // image switch, start, readiness wait, digest verification, rollback.
 func Apply(o Options, it Item) Result {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
 	r := Result{Item: it}
 	done := func(outcome, format string, args ...any) Result {
 		r.Outcome, r.Detail, r.FinishedAt = outcome, fmt.Sprintf(format, args...), o.Now().UTC().Format(time.RFC3339)
@@ -418,6 +422,8 @@ type Window struct {
 
 var dayNames = map[string]time.Weekday{"sun": time.Sunday, "mon": time.Monday, "tue": time.Tuesday, "wed": time.Wednesday, "thu": time.Thursday, "fri": time.Friday, "sat": time.Saturday}
 
+var windowRangeRE = regexp.MustCompile(`^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$`)
+
 func ParseWindow(spec string, loc *time.Location) (*Window, error) {
 	w := &Window{Days: map[time.Weekday]bool{}, Loc: loc, spec: spec}
 	fields := strings.Fields(spec)
@@ -434,11 +440,21 @@ func ParseWindow(spec string, loc *time.Location) (*Window, error) {
 	if len(fields) != 1 {
 		return nil, fmt.Errorf("window %q: expected [DAYS] HH:MM-HH:MM", spec)
 	}
-	var sh, sm, eh, em int
-	if _, err := fmt.Sscanf(fields[0], "%d:%d-%d:%d", &sh, &sm, &eh, &em); err != nil || sh > 23 || eh > 24 || sm > 59 || em > 59 {
+	m := windowRangeRE.FindStringSubmatch(fields[0])
+	if m == nil {
+		return nil, fmt.Errorf("window %q: invalid time range", spec)
+	}
+	sh, _ := strconv.Atoi(m[1])
+	sm, _ := strconv.Atoi(m[2])
+	eh, _ := strconv.Atoi(m[3])
+	em, _ := strconv.Atoi(m[4])
+	if sh > 23 || sm > 59 || eh > 24 || em > 59 || (eh == 24 && em != 0) {
 		return nil, fmt.Errorf("window %q: invalid time range", spec)
 	}
 	w.Start, w.End = sh*60+sm, eh*60+em
+	if w.Start == w.End {
+		return nil, fmt.Errorf("window %q: start and end times must differ", spec)
+	}
 	return w, nil
 }
 

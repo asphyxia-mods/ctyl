@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -96,7 +98,10 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gate := GateResult{Line: 21, Tag: "java_21", Distribution: "wolfi", IndexDigest: digestNew, RunID: 2,
+	manifestNew := []byte(`{"mediaType":"application/vnd.oci.image.index.v1+json"}`)
+	sumNew := sha256.Sum256(manifestNew)
+	liveDigest := "sha256:" + hex.EncodeToString(sumNew[:])
+	gate := GateResult{Line: 21, Tag: "java_21", Distribution: "wolfi", IndexDigest: liveDigest, RunID: 2,
 		PolicyDigest: p.Digest, EvaluatedAt: time.Now(), Reports: []evaluate.Report{{RuntimeVersion: old.RuntimeVersion}},
 		Promotable: true, Status: "verified", Packages: map[string][]ociimage.Package{"x86_64": {{Name: "glibc", Version: "2.44-r36"}}}}
 	if err := writeJSON("build/java_21/wolfi/gate.json", gate); err != nil {
@@ -113,20 +118,20 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 			http.Error(w, "unexpected request", http.StatusBadRequest)
 			return
 		}
-		w.Header().Set("Docker-Content-Digest", digestNew)
-		w.Write([]byte("{}"))
+		w.Header().Set("Docker-Content-Digest", liveDigest)
+		w.Write(manifestNew)
 	}))
 	defer registry.Close()
 	repo := strings.TrimPrefix(registry.URL, "http://") + "/test/ctyl"
 	confirmPromotion := func() {
 		t.Helper()
-		if out := run("scripts/promote.sh", selected, repo, digestNew); !strings.Contains(out, "promoted=true") {
+		if out := run("scripts/promote.sh", selected, repo, liveDigest); !strings.Contains(out, "promoted=true") {
 			t.Fatalf("promotion did not confirm the existing tag: %s", out)
 		}
 	}
 	confirmPromotion()
 	run("git", "remote", "remove", "origin")
-	metadata := []string{selected, digestNew, "java_21-pinned", "true", "run-2"}
+	metadata := []string{selected, liveDigest, "java_21-pinned", "true", "run-2"}
 	if out, err := publicationCommand("scripts/metadata.sh", metadata...).CombinedOutput(); err == nil {
 		t.Fatalf("metadata succeeded without access to origin: %s", out)
 	}
@@ -146,13 +151,13 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 		}
 		run("scripts/record-state.sh", "state", repo, "retry")
 		got := recorded()
-		if got.Digest != digestNew || got.Status != evaluate.StatusVerified || !got.Promoted || got.GateRunID != gate.RunID || len(got.Changelog) != 2 ||
-			got.Changelog[0].Digest != digestNew || !reflect.DeepEqual(got.Changelog[1:], old.Changelog) ||
+		if got.Digest != liveDigest || got.Status != evaluate.StatusVerified || !got.Promoted || got.GateRunID != gate.RunID || len(got.Changelog) != 2 ||
+			got.Changelog[0].Digest != liveDigest || !reflect.DeepEqual(got.Changelog[1:], old.Changelog) ||
 			!reflect.DeepEqual(got.Changelog[0].Changes, []string{"glibc 2.44-r35 → 2.44-r36"}) {
 			t.Fatalf("retry %d: incorrect recorded history: %+v", attempt, got)
 		}
 		latency := run("git", "show", "release-state:state/latency.jsonl")
-		if strings.Count(latency, digestNew) != 1 {
+		if strings.Count(latency, liveDigest) != 1 {
 			t.Fatalf("retry %d: expected one latency record for the publication: %s", attempt, latency)
 		}
 	}
@@ -167,7 +172,7 @@ func TestRecordRejectionOfLiveDigest(t *testing.T) {
 		{"GitHub gate artifact directory", "gate-java_17", "", digestOld, evaluate.StatusVulnerable, 200},
 		{"GitLab all candidates rejected", "java_17", "", digestOld, evaluate.StatusVulnerable, 200},
 		{"unrelated rejection with selection", "gate-java_17", "corretto", digestNew, evaluate.StatusVerified, 100},
-		{"no passing candidate or exact match", "java_17", "", digestNew, evaluate.StatusAwaiting, 200},
+		{"no passing candidate prefers worst status", "java_17", "", digestNew, evaluate.StatusVulnerable, 200},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := setupPublicationCheckout(t)
@@ -206,6 +211,12 @@ func TestRecordRejectionOfLiveDigest(t *testing.T) {
 			}
 			if got.Digest != digestOld || got.Status != tc.wantStatus || got.GateRunID != tc.wantRun {
 				t.Fatalf("want %s in run %d for the live digest, got status=%s run=%d digest=%s", tc.wantStatus, tc.wantRun, got.Status, got.GateRunID, got.Digest)
+			}
+			if tc.wantStatus != evaluate.StatusVerified {
+				latency := run("git", "show", "release-state:state/latency.jsonl")
+				if !strings.Contains(latency, `"digest":"`+digestOld+`"`) || !strings.Contains(latency, `"status":"`+tc.wantStatus+`"`) {
+					t.Fatalf("retroactive status change not appended to latency.jsonl: %s", latency)
+				}
 			}
 		})
 	}

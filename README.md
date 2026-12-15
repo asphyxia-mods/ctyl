@@ -152,7 +152,7 @@ You can verify an image's Cosign signature before using it:
 
 ```sh
 cosign verify registry.gitlab.com/asphyxiamywife/ctyl:java_21 \
-  --certificate-identity-regexp '^https://gitlab.com/asphyxiamywife/ctyl//' \
+  --certificate-identity-regexp '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
   --certificate-oidc-issuer https://gitlab.com
 ```
 
@@ -161,7 +161,7 @@ To check the signed security-gate report:
 ```sh
 cosign verify-attestation registry.gitlab.com/asphyxiamywife/ctyl:java_21 \
   --type https://gitlab.com/asphyxiamywife/ctyl/attestations/security-gate/v1 \
-  --certificate-identity-regexp '^https://gitlab.com/asphyxiamywife/ctyl//' \
+  --certificate-identity-regexp '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
   --certificate-oidc-issuer https://gitlab.com
 ```
 

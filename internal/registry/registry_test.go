@@ -40,3 +40,33 @@ func TestRetagUploadsExactBytes(t *testing.T) {
 		t.Error("retag of a missing digest succeeded")
 	}
 }
+
+func TestGetVerifiesManifestDigest(t *testing.T) {
+	body := []byte(`{"mediaType":"application/vnd.oci.image.index.v1+json"}`)
+	want := digestOf(body)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v2/o/ctyl/manifests/no-header":
+			w.Write(body)
+		case "/v2/o/ctyl/manifests/mismatch":
+			w.Header().Set("Docker-Content-Digest", "sha256:"+strings.Repeat("0", 64))
+			w.Write(body)
+		case "/v2/o/ctyl/manifests/" + want:
+			w.Header().Set("Docker-Content-Digest", want)
+			w.Write(body)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	repo := strings.TrimPrefix(srv.URL, "http://") + "/o/ctyl"
+	if m, err := Get(repo, "no-header"); err != nil || m.Digest != want {
+		t.Fatalf("no-header: m=%+v err=%v", m, err)
+	}
+	if m, err := Get(repo, want); err != nil || m.Digest != want {
+		t.Fatalf("by-digest: m=%+v err=%v", m, err)
+	}
+	if _, err := Get(repo, "mismatch"); err == nil || !strings.Contains(err.Error(), "digest mismatch") {
+		t.Fatalf("expected digest mismatch error, got %v", err)
+	}
+}

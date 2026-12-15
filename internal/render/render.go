@@ -153,13 +153,15 @@ package:
   dependencies:
     runtime:
       - java-cacerts
+      - libfontconfig1
+      - ttf-dejavu
 
 environment:
   contents:
     repositories:
       - https://packages.wolfi.dev/os
     keyring:
-      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+      - ./keys/wolfi-signing.rsa.pub
     packages:
       - busybox
 
@@ -174,12 +176,21 @@ pipeline:
       dest="${{targets.destdir}}/usr/lib/jvm/%[7]s"
       mkdir -p "$dest" "${{targets.destdir}}/usr/bin"
       tar -xzf "$f" -C "$dest" --strip-components=1 --no-same-owner
-      for b in "$dest"/bin/*; do
-        case "$(basename "$b")" in java|keytool|jfr) ;; *) rm -f "$b" ;; esac
+      for bindir in "$dest/bin" "$dest/jre/bin"; do
+        [ -d "$bindir" ] || continue
+        for b in "$bindir"/*; do
+          [ -e "$b" ] || continue
+          case "$(basename "$b")" in java|keytool|jfr) ;; *) rm -f "$b" ;; esac
+        done
       done
       rm -rf "$dest/include" "$dest/jmods" "$dest/man" "$dest/demo" "$dest/sample" "$dest/lib/src.zip"
-      rm -f "$dest/lib/security/cacerts"
-      ln -s /etc/ssl/certs/java/cacerts "$dest/lib/security/cacerts"
+      if [ -d "$dest/jre/lib/security" ]; then
+        rm -f "$dest/jre/lib/security/cacerts"
+        ln -s /etc/ssl/certs/java/cacerts "$dest/jre/lib/security/cacerts"
+      else
+        rm -f "$dest/lib/security/cacerts"
+        ln -s /etc/ssl/certs/java/cacerts "$dest/lib/security/cacerts"
+      fi
       ln -s %[7]s "${{targets.destdir}}/usr/lib/jvm/default-jvm"
       for b in java keytool jfr; do
         if [ -e "$dest/bin/$b" ]; then ln -s "../lib/jvm/default-jvm/bin/$b" "${{targets.destdir}}/usr/bin/$b"; fi
@@ -191,7 +202,7 @@ test:
       repositories:
         - https://packages.wolfi.dev/os
       keyring:
-        - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+        - ./keys/wolfi-signing.rsa.pub
       packages:
         - busybox
   pipeline:

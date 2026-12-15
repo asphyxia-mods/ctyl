@@ -182,6 +182,10 @@ func TestCompatibilityIdioms(t *testing.T) {
 			[]string{"java", "-jar", "forge-1.jar"}},
 		{"directory test", `java $( [[ -d libraries ]] && printf %s "@libraries/args.txt" )`, map[string]string{"libraries/args.txt": ""},
 			[]string{"java", "@libraries/args.txt"}},
+		{"nested quoted substitution inside double quotes", `java $([[ -f x ]] && printf %s "$(cat "name.txt")")`, map[string]string{"x": "", "name.txt": "server.jar\n"},
+			[]string{"java", "server.jar"}},
+		{"idiom single-quoted backslash stays literal during glob", `java $([[ -f x ]] && printf %s 'a\*b')`, map[string]string{"x": "", `a\1b`: ""},
+			[]string{"java", `a\1b`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -427,6 +431,13 @@ func TestLimits(t *testing.T) {
 	big := env("BIG=" + strings.Repeat("x", MaxArgBytes+1))
 	if _, err := Parse(`java "{{BIG}}"`, Options{Lookup: big}); err == nil {
 		t.Error("oversized argument accepted")
+	}
+	if _, err := Parse(`A={{BIG}} java`, Options{Lookup: big}); err == nil {
+		t.Error("oversized assignment accepted")
+	}
+	nul := env("NUL=a\x00b")
+	if _, err := Parse(`A={{NUL}} java`, Options{Lookup: nul}); err == nil {
+		t.Error("NUL byte in assignment accepted")
 	}
 	many := env("MANY=" + strings.Repeat("a ", MaxArgs+1))
 	if _, err := Parse(`java {{MANY}}`, Options{Lookup: many}); err == nil {

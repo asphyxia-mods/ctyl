@@ -388,6 +388,13 @@ func (p *Policy) validate() error {
 		case OverrideVerify:
 			if o.Advisory == "" || o.Distribution == "" || o.RuntimeVersion == "" {
 				bad("%s: verify requires advisory, distribution and runtime_version", o.File)
+			} else {
+				if p.advisory(o.Advisory) == nil {
+					bad("%s: verify names unknown advisory %q", o.File, o.Advisory)
+				}
+				if _, ok := p.Distributions[o.Distribution]; !ok {
+					bad("%s: verify names unknown distribution %q", o.File, o.Distribution)
+				}
 			}
 		case OverrideAcceptMitigated:
 			if o.Advisory == "" {

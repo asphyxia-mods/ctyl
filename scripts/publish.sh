@@ -19,6 +19,7 @@ d=$(dirname "$IMAGE")
 
 log "verifying package reproducibility"
 tested_pkgs=$(mktemp -d)
+trap 'rm -rf "$tested_pkgs"' EXIT
 cp -a build/packages/. "$tested_pkgs/"
 rm -f build/packages/*/APKINDEX.tar.gz build/packages/*/*.apk build/packages/ctyl-launch.inputs
 scripts/build-launcher.sh "$ARCHS"

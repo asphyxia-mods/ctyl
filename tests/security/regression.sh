@@ -52,4 +52,15 @@ jq -e '.signer_fingerprint? // .archives[0].signer_fingerprint | test("^6DC3636D
   || fail "vendor archive signer not recorded"
 pass "Corretto $(jq -r .version build/java_17/corretto/vendor/vendor.json) substituted: $(jq -r '.architectures[0].findings[0].evidence[0]' "$gate")"
 
+if command -v docker >/dev/null && command -v javac >/dev/null; then
+  log "scenario 2b: runtime probe (fonts, TLS, native libs) on the Corretto fallback image"
+  make probe
+  docker load -i "$IMAGE"
+  test_arch=$([[ $archs == *x86_64* ]] && echo amd64 || echo arm64)
+  CTYL_TEST_IMAGE="ctyl:java_17-$test_arch" CTYL_PROBE_JAR="$repo_root/build/probe/probe.jar" \
+    go test -count=1 -v -run TestProbeUnderWingsProfiles ./tests/imagetest/
+  docker image rm "ctyl:java_17-$test_arch" >/dev/null 2>&1 || true
+  pass "Corretto fallback image passed runtime probes"
+fi
+
 log "all security regression scenarios passed"

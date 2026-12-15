@@ -22,7 +22,7 @@ A single VM (`ctyl-runner`, an Incus VM on `ra1n`) runs `gitlab-runner` with two
 * **Shell executor** (tagged `ctyl`, untagged jobs disabled): Runs all ctyl jobs. Needs Docker, `bubblewrap` with unprivileged user namespaces, `qemu-user` binfmt (registered with the fix-binary flag), a JDK (`javac`), `jq`, `shellcheck`, `skopeo`, `gcc`, `git`, and `curl`. Jobs install Go, `apko`, `melange`, `cosign`, and `grype` automatically using the versions pinned in `scripts/tool-versions.env`.
 * **Docker executor** (untagged): Runs GitLab's SAST and Secret Detection jobs so they don't consume GitLab.com compute minutes either.
 
-The runner is configured with `concurrent = 1`, so jobs execute sequentially while keeping Java lines independent in the pipeline graph. Build jobs pass image tarballs and local packages to test and publish jobs through `/var/lib/ctyl-ci/pipelines/<pipeline id>` (`scripts/ci-candidate.sh`), so only small reports and pass markers are uploaded as GitLab artifacts.
+The runner is configured with `concurrent = 1`, so jobs execute sequentially while keeping Java lines independent in the pipeline graph. Build jobs pass image tarballs and local packages to test and publish jobs through `/var/lib/ctyl-ci/pipelines/<pipeline id>` (`scripts/ci-candidate.sh`), so only small reports and pass markers are uploaded as GitLab artifacts. Because `ci` and `watch` share this runner and its `.cache/` directory, do not allow untrusted external merge requests to execute on the `ctyl` runner.
 
 Each job also sets `TMPDIR` inside that pipeline directory because container tests leave behind files owned by container UIDs (such as font caches) that only root can delete. A systemd tmpfiles rule clears pipeline directories after 3 days, and a daily timer prunes Docker images older than 48 hours. Minecraft server downloads are cached in `/var/lib/ctyl-ci/minecraft`. Because of this shared local directory, every ctyl job has to run on this runner.
 
@@ -84,7 +84,7 @@ Watch runs, per-line publications, and writes to `release-state` are serialized 
 
 ```sh
 cosign verify registry.gitlab.com/asphyxiamywife/ctyl:java_21 \
-  --certificate-identity-regexp '^https://gitlab.com/asphyxiamywife/ctyl//' \
+  --certificate-identity-regexp '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
   --certificate-oidc-issuer https://gitlab.com
 ```
 

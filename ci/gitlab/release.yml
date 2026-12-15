@@ -93,7 +93,7 @@ stages: [build, test, publish, record]
   variables:
     CTYL_SIGNER_ISSUER: $CI_SERVER_URL
     # Fulcio names GitLab signers <project URL>//<CI config path>@<ref>.
-    CTYL_SIGNER_IDENTITY: ^$CI_PROJECT_URL//
+    CTYL_SIGNER_IDENTITY: ^$CI_PROJECT_URL//[^@]+@refs/heads/$CI_DEFAULT_BRANCH$
     DOCKER_CONFIG: $CI_PROJECT_DIR/.ci-tmp/docker
     REGISTRY_AUTH_FILE: $CI_PROJECT_DIR/.ci-tmp/docker/config.json
     REGISTRY_USERNAME: $CI_REGISTRY_USER

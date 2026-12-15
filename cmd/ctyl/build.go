@@ -261,7 +261,7 @@ func cmdHygiene(args []string) error {
 
 // launcherSources are the files that determine the launcher package and the
 // shared image layout; they are hashed into the inputs digest.
-var launcherSources = []string{"go.mod", "cmd/ctyl-launch", "internal/startup", "internal/launch", "melange/ctyl-launch.yaml", "images/runtime-base.apko.yaml"}
+var launcherSources = []string{"go.mod", "cmd/ctyl-launch", "internal/startup", "internal/launch", "internal/render", "melange/ctyl-launch.yaml", "images/runtime-base.apko.yaml"}
 
 func sourceDigest(root string) (string, error) {
 	h := sha256.New()
@@ -349,6 +349,7 @@ func inputsDigest(root, config, lock, vendorJSON string) (string, error) {
 		if err := json.Unmarshal(data, &b); err != nil {
 			return "", err
 		}
+		sort.Slice(b.Archives, func(i, j int) bool { return b.Archives[i].Arch < b.Archives[j].Arch })
 		for _, a := range b.Archives {
 			fmt.Fprintf(h, "vendor\x00%s\x00%s\x00%s\x00", b.Distribution, a.Arch, a.SHA256)
 		}

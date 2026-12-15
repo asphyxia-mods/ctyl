@@ -36,6 +36,7 @@ candidates=$(ctyl candidates)
 revision=$(revision)
 default_dist=$(echo "$candidates" | head -1)
 selected="" default_inputs="" fallback_selected=""
+gate_rejected=0 build_failed=0
 summary=${GITHUB_STEP_SUMMARY:-$out/summary.md}
 
 for dist in $candidates; do
@@ -52,7 +53,11 @@ for dist in $candidates; do
     [[ -f $d/vendor/vendor.json ]] || continue
     vendor_json=$d/vendor/vendor.json
     log "[$tag] repackaging $dist with melange"
-    melange_build "$d/vendor/melange.yaml" "$d/vendor" "$archs"
+    if ! melange_build "$d/vendor/melange.yaml" "$d/vendor" "$archs"; then
+      log "[$tag] $dist: melange build failed; skipping candidate"
+      build_failed=1
+      continue
+    fi
     render_args=(--vendor-package "ctyl-jdk-$dist-$major")
   fi
 
@@ -65,7 +70,12 @@ for dist in $candidates; do
     render_args+=(--package-constraints "${!pins_var}")
   fi
   ctyl render --line "$major" --distribution "$dist" "${render_args[@]}" --out "$d/apko.yaml"
-  apko lock "$d/apko.yaml" --arch "$archs" --output "$d/apko.lock.json" 2> "$d/lock.log" || { cat "$d/lock.log" >&2; exit 1; }
+  if ! apko lock "$d/apko.yaml" --arch "$archs" --output "$d/apko.lock.json" 2> "$d/lock.log"; then
+    cat "$d/lock.log" >&2
+    log "[$tag] $dist: apko lock failed; skipping candidate"
+    build_failed=1
+    continue
+  fi
   inputs=$(ctyl inputs-digest --config "$d/apko.yaml" --lock "$d/apko.lock.json" ${vendor_json:+--vendor "$vendor_json"})
   [[ $dist == "$default_dist" ]] && default_inputs=$inputs
 
@@ -83,12 +93,21 @@ for dist in $candidates; do
   ann_args=()
   for a in "${annotations[@]}"; do ann_args+=(--annotations "$a"); done
 
-  apko build "$d/apko.yaml" "ctyl:$tag" "$d/image.tar" \
+  if ! apko build "$d/apko.yaml" "ctyl:$tag" "$d/image.tar" \
     --lockfile "$d/apko.lock.json" --arch "$archs" --sbom-path "$d/sbom" --sbom-formats spdx --vcs=false \
-    "${ann_args[@]}" 2> "$d/build.log" || { tail -30 "$d/build.log" >&2; exit 1; }
+    "${ann_args[@]}" 2> "$d/build.log"; then
+    tail -30 "$d/build.log" >&2
+    log "[$tag] $dist: apko build failed; skipping candidate"
+    build_failed=1
+    continue
+  fi
 
   log "[$tag] $dist: hygiene"
-  ctyl hygiene --image "$d/image.tar" --line "$major" --distribution "$dist" | tee "$d/hygiene.txt"
+  if ! ctyl hygiene --image "$d/image.tar" --line "$major" --distribution "$dist" | tee "$d/hygiene.txt"; then
+    log "[$tag] $dist: hygiene check failed; skipping candidate"
+    build_failed=1
+    continue
+  fi
 
   log "[$tag] $dist: security gate"
   set +e
@@ -106,7 +125,9 @@ for dist in $candidates; do
       fi
       selected=$dist
       break ;;
-    3) log "[$tag] $dist rejected by the security gate" ;;
+    3)
+      gate_rejected=1
+      log "[$tag] $dist rejected by the security gate" ;;
     *) exit "$rc" ;;
   esac
 done
@@ -115,6 +136,12 @@ done
 if [[ -z $selected ]]; then
   log "[$tag] no candidate passed the security gate"
   printf 'SELECTED=\nTAG=%s\nDEFAULT_CANDIDATE_INPUTS=%s\n' "$tag" "$default_inputs" > "$out/selected.env"
+  if [[ $gate_rejected == 1 ]]; then
+    exit 3
+  fi
+  if [[ $build_failed == 1 ]]; then
+    exit 1
+  fi
   exit 3
 fi
 

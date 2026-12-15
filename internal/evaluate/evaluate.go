@@ -187,9 +187,10 @@ func evaluateAdvisory(p *policy.Policy, a policy.Advisory, al policy.AdvisoryLin
 		return f
 	}
 
+	runtimeVersion := firstNonEmpty(c.Release["JAVA_RUNTIME_VERSION"], c.Release["JAVA_VERSION"])
 	for _, o := range p.Overrides {
 		if o.Kind == policy.OverrideVerify && o.Advisory == a.ID && o.Line == c.Line.Major && o.Active(now) &&
-			o.Distribution == c.Distribution && o.RuntimeVersion == c.Release["JAVA_RUNTIME_VERSION"] {
+			o.Distribution == c.Distribution && o.RuntimeVersion == runtimeVersion {
 			f.Status = FindingFixed
 			f.Evidence = append([]string{fmt.Sprintf("manual verification %s approved by %s: %s", o.File, o.ApprovedBy, o.Reason)}, o.Evidence...)
 			return f

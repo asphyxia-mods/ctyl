@@ -403,6 +403,11 @@ func TestWindow(t *testing.T) {
 	if _, err := ParseWindow("Funday 04:00-06:00", loc); err == nil {
 		t.Error("bad day accepted")
 	}
+	for _, bad := range []string{"-1:00-06:00", "04:00-24:59", "04:00-06:00extra", "04:00-04:00"} {
+		if _, err := ParseWindow(bad, loc); err == nil {
+			t.Errorf("invalid window %q accepted", bad)
+		}
+	}
 }
 
 func TestParseRef(t *testing.T) {

@@ -15,7 +15,9 @@ if [[ -z ${CTYL_GITLAB_TOKEN:-} ]]; then
 fi
 
 api="${CI_API_V4_URL:?}/projects/${CI_PROJECT_ID:?}"
-gitlab() { curl -sSf --retry 3 -H "PRIVATE-TOKEN: $CTYL_GITLAB_TOKEN" "$@"; }
+gitlab() {
+  printf 'header = "PRIVATE-TOKEN: %s"\n' "$CTYL_GITLAB_TOKEN" | curl -sSf --retry 3 --config - "$@"
+}
 open_issue() {
   gitlab -X POST "$api/issues" --data-urlencode "title=$title" --data-urlencode "description=$body" \
     --data-urlencode "labels=security-release" >/dev/null

@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -63,6 +64,19 @@ func (s *stateFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&s.verifyIssuer, "verify-issuer", "https://token.actions.githubusercontent.com", "OIDC issuer of the signing certificate (https://gitlab.com for images published by GitLab CI)")
 }
 
+var stateHTTPClient = &http.Client{
+	Timeout: 60 * time.Second,
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if req.URL.Scheme != "https" {
+			return fmt.Errorf("refusing redirect to non-https URL %q", req.URL)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	},
+}
+
 func (s *stateFlags) read(name string) ([]byte, error) {
 	if s.stateDir != "" {
 		return os.ReadFile(filepath.Join(s.stateDir, name))
@@ -70,7 +84,7 @@ func (s *stateFlags) read(name string) ([]byte, error) {
 	if !strings.HasPrefix(s.stateURL, "https://") {
 		return nil, errors.New("--state-url must be https (or use --state-dir)")
 	}
-	resp, err := http.Get(strings.TrimRight(s.stateURL, "/") + "/" + name)
+	resp, err := stateHTTPClient.Get(strings.TrimRight(s.stateURL, "/") + "/" + name)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +106,11 @@ func (s *stateFlags) load() (map[string]deploy.Target, []deploy.HistoryRecord, e
 		return nil, nil, errors.New("--repo is required")
 	}
 	targets := map[string]deploy.Target{}
-	for _, tag := range strings.Split(s.tags, ",") {
+	for _, rawTag := range strings.Split(s.tags, ",") {
+		tag := strings.TrimSpace(rawTag)
+		if tag == "" {
+			return nil, nil, errors.New("--tags contains an empty tag")
+		}
 		data, err := s.read(tag + ".json")
 		if errors.Is(err, os.ErrNotExist) {
 			continue
@@ -194,7 +212,8 @@ func status(args []string) error {
 	if err != nil {
 		return err
 	}
-	items, err := deploy.Plan(deploy.Options{Panel: nodePanel{deploy.NewNode()}, Node: deploy.NewNode(), Repo: s.repo, Targets: targets, History: history})
+	node := deploy.NewNode()
+	items, err := deploy.Plan(deploy.Options{Panel: nodePanel{node}, Node: node, Repo: s.repo, Targets: targets, History: history})
 	if err != nil {
 		return err
 	}
@@ -238,6 +257,7 @@ func rollout(args []string) error {
 	panelURL := fs.String("url", "", "panel base URL (https)")
 	tokenFile := fs.String("token-file", "", "file containing a client API key (or set CTYL_PANEL_TOKEN)")
 	onNode := fs.Bool("node", false, "this host is the panel node: pre-pull images and verify running digests via Docker")
+	ownServers := fs.Bool("own-servers", false, "Pterodactyl: list only servers owned by the API key's user instead of type=admin-all")
 	var selected map[string]bool
 	fs.Func("servers", "comma-separated server names or identifiers to update (default: all outdated)", func(value string) error {
 		selected = make(map[string]bool)
@@ -274,7 +294,11 @@ func rollout(args []string) error {
 	var err error
 	switch *panelType {
 	case "pterodactyl":
-		panel, err = deploy.NewPterodactyl(*panelURL, token)
+		p, perr := deploy.NewPterodactyl(*panelURL, token)
+		if perr == nil {
+			p.OwnServersOnly = *ownServers
+		}
+		panel, err = p, perr
 	case "calagopus":
 		panel, err = deploy.NewCalagopus(*panelURL, token)
 	default:
@@ -308,17 +332,42 @@ func rollout(args []string) error {
 	}
 	printPlan(items)
 	var todo []deploy.Item
+	matched := map[string]bool{}
 	for _, it := range items {
-		if len(selected) > 0 && !selected[it.Server.Name] && !selected[it.Server.ID] {
-			continue
+		if len(selected) > 0 {
+			if !selected[it.Server.Name] && !selected[it.Server.ID] {
+				continue
+			}
+			matched[it.Server.Name] = true
+			matched[it.Server.ID] = true
 		}
 		if opts.Wanted(it) {
 			todo = append(todo, it)
 		}
 	}
+	if len(selected) > 0 {
+		var missing []string
+		for name := range selected {
+			if !matched[name] {
+				missing = append(missing, name)
+			}
+		}
+		if len(missing) > 0 {
+			slices.Sort(missing)
+			return fmt.Errorf("--servers matched no managed ctyl servers: %s", strings.Join(missing, ", "))
+		}
+	}
+	results := []deploy.Result{}
+	writeReport := func() error {
+		if *report == "" {
+			return nil
+		}
+		data, _ := json.MarshalIndent(results, "", "  ")
+		return os.WriteFile(*report, append(data, '\n'), 0o644)
+	}
 	if len(todo) == 0 {
 		fmt.Println("nothing to update")
-		return nil
+		return writeReport()
 	}
 	if !*yes {
 		fmt.Printf("\n%d server(s) selected. Running servers will restart if needed. Type 'update' to continue: ", len(todo))
@@ -327,7 +376,6 @@ func rollout(args []string) error {
 			return errors.New("aborted")
 		}
 	}
-	var results []deploy.Result
 	failed := 0
 	for _, it := range todo {
 		r := deploy.Apply(opts, it)
@@ -338,11 +386,8 @@ func rollout(args []string) error {
 			break
 		}
 	}
-	if *report != "" {
-		data, _ := json.MarshalIndent(results, "", "  ")
-		if err := os.WriteFile(*report, data, 0o644); err != nil {
-			return err
-		}
+	if err := writeReport(); err != nil {
+		return err
 	}
 	if failed > 0 {
 		return fmt.Errorf("rollout stopped after a failed update; see the log above")

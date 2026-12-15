@@ -257,6 +257,17 @@ func TestVerifyOverride(t *testing.T) {
 	if !r.Promotable {
 		t.Errorf("reviewed verification ignored: %+v", r)
 	}
+
+	p8 := withOverride(t, loadPolicy(t), policy.Override{Kind: policy.OverrideVerify, Advisory: "CVE-2026-999999", Line: 8,
+		Distribution: "wolfi", RuntimeVersion: "1.8.0_514"})
+	p8.Advisories = append(append([]policy.Advisory(nil), p8.Advisories...), policy.Advisory{
+		ID: "CVE-2026-999999", Severity: "critical",
+		Lines: map[string]policy.AdvisoryLine{"8": {Status: "affected"}},
+	})
+	r8 := Evaluate(p8, Candidate{Line: line(t, p8, 8), Distribution: "wolfi", Release: map[string]string{"JAVA_VERSION": "1.8.0_514"}}, graph(), now)
+	if !r8.Promotable || r8.Status != StatusVerified {
+		t.Errorf("Java 8 verify override using JAVA_VERSION ignored: %+v", r8)
+	}
 }
 
 func TestAcceptMitigatedRequiresMitigationInImage(t *testing.T) {

@@ -4,6 +4,7 @@ package gitcache
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -14,7 +15,10 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 )
+
+const gitTimeout = 5 * time.Minute
 
 var revRE = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
@@ -39,7 +43,9 @@ func (c *Cache) repoDir(url string) string {
 }
 
 func (c *Cache) git(dir string, args ...string) ([]byte, error) {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_NOSYSTEM=1")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

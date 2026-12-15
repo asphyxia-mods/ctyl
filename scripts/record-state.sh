@@ -61,23 +61,44 @@ for gates in "$new"/gates/{java_*,gate-java_*}; do
   fi
   # Selection can precede a failed test or publication. Prefer the rejection
   # of the published digest, falling back only when every candidate failed.
+  previous_status=""
+  if [[ -f $current ]]; then
+    previous_status=$(jq -r '.status // empty' "$current")
+  fi
   gate=""
+  best_rank=-1
   for report in "$gates"/*/gate.json; do
-    rejected=$(jq -r --arg tag "$tag" 'select(.tag == $tag and .promotable == false) | .index_digest // empty' "$report")
-    [[ -n $rejected ]] || continue
-    if [[ $rejected == "$digest" ]]; then
+    info=$(jq -r --arg tag "$tag" 'select(.tag == $tag and .promotable == false) | [(.index_digest // ""), (.status // ""), (.distribution // "")] | @tsv' "$report")
+    [[ -n $info ]] || continue
+    IFS=$'\t' read -r rejected status dist <<< "$info"
+    if [[ -n $digest && $rejected == "$digest" ]]; then
       gate=$report
       break
     fi
-    if [[ -z $gate && -f $gates/selected.env ]] && grep -qx 'SELECTED=' "$gates/selected.env"; then
-      gate=$report
+    if [[ -f $gates/selected.env ]] && grep -qx 'SELECTED=' "$gates/selected.env"; then
+      case $status in
+        unsupported) rank=6 ;;
+        vulnerable) rank=4 ;;
+        awaiting-verification) rank=2 ;;
+        *) rank=0 ;;
+      esac
+      [[ $dist == wolfi ]] && rank=$((rank + 1))
+      if (( rank > best_rank )); then
+        gate=$report
+        best_rank=$rank
+      fi
     fi
   done
   [[ -n $gate ]] || continue
   rc=0
   ctyl mark --report "$gate" --state "$current" || rc=$?
   case $rc in
-    0) ;;
+    0)
+      jq -c --arg previous_status "$previous_status" --arg reason "${reason:-gate rejection}" '
+          select((.digest // "") != "" and .status != $previous_status) |
+          {tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
+          upstream_latest_ga_date, published_at, latency_hours, reason: $reason}' "$current" >> "$work/state/latency.jsonl"
+      ;;
     4) log "$tag: keeping the recorded state" ;;
     *) exit "$rc" ;;
   esac

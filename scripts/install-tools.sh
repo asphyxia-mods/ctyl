@@ -70,7 +70,13 @@ install_cosign() {
   chmod 0755 "$dest/bin/cosign"
 }
 
+install_actionlint() {
+  install_tarball_tool actionlint "$ACTIONLINT_VERSION" \
+    "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_$arch.tar.gz" \
+    actionlint
+}
+
 tools=("$@")
-[[ ${#tools[@]} -gt 0 ]] || tools=(go apko melange cosign grype)
+[[ ${#tools[@]} -gt 0 ]] || tools=(go apko melange cosign grype actionlint)
 for t in "${tools[@]}"; do "install_$t"; done
 echo "installed into $dest/bin: ${tools[*]}"

@@ -42,7 +42,7 @@ Because of this, publishing a new image doesn't update running servers, and rest
 
 ## Using `ctyl-deploy`
 
-Build the tool with `go build ./cmd/ctyl-deploy`. It talks to the panels' client APIs (`/api/client`) using an API key belonging to a user with access to the servers. Store the key in a file or in `CTYL_PANEL_TOKEN` rather than passing it on the command line.
+Build the tool with `go build ./cmd/ctyl-deploy`. It talks to the panels' client APIs (`/api/client`) using a client API key. On Pterodactyl, `rollout` queries `?type=admin-all` by default (which requires a root-admin client key); pass `--own-servers` to list only servers owned by a non-admin key. Store the key in a file or in `CTYL_PANEL_TOKEN` rather than passing it on the command line.
 
 ```sh
 STATE=https://gitlab.com/asphyxiamywife/ctyl/-/raw/release-state/state
@@ -52,13 +52,13 @@ ctyl-deploy status --repo registry.gitlab.com/asphyxiamywife/ctyl --state-url $S
 
 # On a node: pre-pull and verify digests ahead of a maintenance window
 ctyl-deploy prefetch --repo registry.gitlab.com/asphyxiamywife/ctyl --state-url $STATE \
-    --verify-identity '^https://gitlab.com/asphyxiamywife/ctyl//' \
+    --verify-identity '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
     --verify-issuer https://gitlab.com
 
 # Roll out updates (prompts for confirmation, updates one server at a time, stops on first failure)
 ctyl-deploy rollout --panel pterodactyl --url https://panel.example.com \
     --token-file /etc/ctyl/panel.key --repo registry.gitlab.com/asphyxiamywife/ctyl --state-url $STATE \
-    --verify-identity '^https://gitlab.com/asphyxiamywife/ctyl//' \
+    --verify-identity '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
     --verify-issuer https://gitlab.com \
     --node --backup --window "Sat,Sun 04:00-06:00" --timezone Europe/Berlin
 ```

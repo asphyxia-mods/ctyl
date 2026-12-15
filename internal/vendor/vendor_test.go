@@ -112,3 +112,50 @@ func TestLatestVersionRevalidatesWithETag(t *testing.T) {
 		t.Fatalf("want ErrNotModified, got %v", err)
 	}
 }
+
+func TestCorrettoLatestVersionSelectsHighestVersion(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[{"tag_name":"17.0.20.8.1"},{"tag_name":"17.0.21.1.2"},{"tag_name":"17.0.21.0.11"}]`)
+	}))
+	defer srv.Close()
+	d := policy.Distribution{Name: "corretto", Kind: "corretto", ReleasesAPI: srv.URL + "/releases"}
+	f := &Fetcher{Client: srv.Client()}
+	got, err := f.LatestVersion(d, policy.Line{Major: 17})
+	if err != nil || got != "17.0.21.1.2" {
+		t.Fatalf("LatestVersion = %q, %v", got, err)
+	}
+}
+
+func TestValidateArchAndJava8RuntimeVersion(t *testing.T) {
+	for _, ok := range [][2]string{{"x86_64", "x86_64"}, {"x86_64", "amd64"}, {"aarch64", "aarch64"}} {
+		if err := validateArch(ok[0], ok[1]); err != nil {
+			t.Errorf("validateArch(%q, %q) = %v", ok[0], ok[1], err)
+		}
+	}
+	for _, bad := range [][2]string{{"x86_64", "aarch64"}, {"aarch64", "amd64"}, {"riscv64", "riscv64"}} {
+		if err := validateArch(bad[0], bad[1]); err == nil {
+			t.Errorf("validateArch(%q, %q) accepted", bad[0], bad[1])
+		}
+	}
+	if got := releaseRuntimeVersion(map[string]string{"JAVA_VERSION": "1.8.0_514"}); got != "1.8.0_514" {
+		t.Errorf("releaseRuntimeVersion = %q", got)
+	}
+	if got := releaseRuntimeVersion(map[string]string{"JAVA_RUNTIME_VERSION": "17.0.21+9", "JAVA_VERSION": "17.0.21"}); got != "17.0.21+9" {
+		t.Errorf("releaseRuntimeVersion = %q", got)
+	}
+}
+
+func TestFetcherRejectsHTTPDowngradeRedirect(t *testing.T) {
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "plain")
+	}))
+	defer plain.Close()
+	tlsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, plain.URL+"/downgrade", http.StatusFound)
+	}))
+	defer tlsSrv.Close()
+	f := &Fetcher{Client: tlsSrv.Client()}
+	if _, err := f.get(tlsSrv.URL + "/start"); err == nil || !strings.Contains(err.Error(), "non-https") {
+		t.Fatalf("expected non-https redirect rejection, got %v", err)
+	}
+}

@@ -156,6 +156,8 @@ func TestRootPolicy(t *testing.T) {
 	}{
 		{"non-root", 988, identityMap, false, false},
 		{"real root refused", 0, identityMap, false, true},
+		{"partial map mapping root to host root refused", 0, "0 0 65536\n", false, true},
+		{"multi-line map mapping root to host root refused", 0, "0 0 1\n1 100000 65535\n", false, true},
 		{"unreadable map fails closed", 0, "", false, true},
 		{"real root explicitly allowed", 0, identityMap, true, false},
 		{"rootless docker", 0, "0 1000 1\n1 100000 65536\n", false, false},

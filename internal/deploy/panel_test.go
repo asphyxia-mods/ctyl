@@ -111,7 +111,38 @@ func TestPanelURLMustBeHTTPS(t *testing.T) {
 	if _, err := NewPterodactyl("http://panel.example.com", "t"); err == nil {
 		t.Error("plain http accepted")
 	}
+	if _, err := NewPterodactyl("ftp://localhost", "t"); err == nil {
+		t.Error("non-http scheme accepted for localhost")
+	}
 	if _, err := NewCalagopus("https://panel.example.com", ""); err == nil {
 		t.Error("empty token accepted")
+	}
+}
+
+func TestPanelEdgeCases(t *testing.T) {
+	srv, _ := fakeAPI(t, map[string]string{
+		"GET /api/client?page=1":                      `{"data":[{"attributes":{"identifier":"own","uuid":"own-uuid","name":"mine","docker_image":"ghcr.io/x/ctyl:java_21"}}],"meta":{"pagination":{"total_pages":1}}}`,
+		"POST /api/client/servers/own/backups":        `{"attributes":{}}`,
+		"GET /api/client/servers?page=1&per_page=100": `{"servers":{"total":1,"per_page":0,"data":[{"uuid":"u1","name":"s1","image":"ghcr.io/x/ctyl:java_21"}]}}`,
+	})
+	p, err := NewPterodactyl(srv.URL, "tok")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.OwnServersOnly = true
+	servers, err := p.Servers()
+	if err != nil || len(servers) != 1 || servers[0].ID != "own" {
+		t.Fatalf("OwnServersOnly: %v %+v", err, servers)
+	}
+	if err := p.Backup("own", "pre", time.Second); err == nil || !strings.Contains(err.Error(), "UUID") {
+		t.Fatalf("empty backup UUID: %v", err)
+	}
+	c, err := NewCalagopus(srv.URL, "tok")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cServers, err := c.Servers()
+	if err != nil || len(cServers) != 1 || cServers[0].ID != "u1" {
+		t.Fatalf("Calagopus zero per_page: %v %+v", err, cServers)
 	}
 }

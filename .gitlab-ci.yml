@@ -82,10 +82,10 @@ unit:
   script:
     - test -z "$(gofmt -l cmd internal tests)" || { gofmt -l cmd internal tests; exit 1; }
     - go vet ./...
-    - CTYL_NETWORK_TESTS=1 go test -count=1 -race ./internal/... ./cmd/...
+    - CTYL_NETWORK_TESTS=1 CTYL_MC_TESTS=0 go test -count=1 -race ./internal/... ./cmd/... ./tests/minecraft/
     - go test -run XXX -fuzz FuzzParse -fuzztime 90s ./internal/startup/
     - shellcheck -x scripts/*.sh tests/security/*.sh
-    - go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+    - actionlint
     - ctyl lines
     - |
       ctyl lines | jq -c '[.[] | {major, prefer_fresh: false}]' > lines.json

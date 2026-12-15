@@ -24,7 +24,7 @@ func (p *parser) glob(f field) ([]string, error) {
 			if strings.ContainsAny(pc.text, "*?[") {
 				hasMeta = true
 			}
-			pattern.WriteString(pc.text)
+			pattern.WriteString(strings.ReplaceAll(pc.text, `\`, `\\`))
 			continue
 		}
 		for _, r := range pc.text {

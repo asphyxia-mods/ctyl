@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +16,9 @@ import (
 func TestRolloutRejectsUnparsedSelectionFlags(t *testing.T) {
 	t.Setenv("CTYL_PANEL_TOKEN", "local-test")
 	oldDigest := "sha256:" + strings.Repeat("a", 64)
-	newDigest := "sha256:" + strings.Repeat("b", 64)
+	manifestBody := []byte("{}")
+	sum := sha256.Sum256(manifestBody)
+	newDigest := "sha256:" + hex.EncodeToString(sum[:])
 	var mu sync.Mutex
 	state := map[string]string{"one": "running", "two": "running"}
 	var stopped []string
@@ -24,7 +28,7 @@ func TestRolloutRejectsUnparsedSelectionFlags(t *testing.T) {
 		switch r.URL.Path {
 		case "/v2/test/ctyl/manifests/java_21":
 			w.Header().Set("Docker-Content-Digest", newDigest)
-			fmt.Fprint(w, "{}")
+			w.Write(manifestBody)
 		case "/api/client":
 			pin := r.Host + "/test/ctyl:java_21@" + oldDigest
 			fmt.Fprintf(w, `{"data":[
@@ -67,13 +71,19 @@ func TestRolloutRejectsUnparsedSelectionFlags(t *testing.T) {
 		{"--yes", "true", "--servers", "one", "--window", "00:00-00:00"},
 		{"--yes", "--servers", ""},
 		{"--yes", "--servers", ", "},
+		{"--yes", "--servers", "does-not-exist"},
+		{"--yes", "--tags", "java_21, "},
 	} {
 		if err := rollout(append(base, args...)); err == nil {
 			t.Fatalf("rollout %q succeeded with an invalid selection", args)
 		}
 	}
-	if err := rollout(append(base, "--yes=true", "--servers", "one")); err != nil {
+	reportPath := filepath.Join(t.TempDir(), "report.json")
+	if err := rollout(append(base, "--yes=true", "--tags", " java_21 ", "--servers", "one", "--report", reportPath)); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(reportPath); err != nil {
+		t.Fatalf("report not written: %v", err)
 	}
 	mu.Lock()
 	defer mu.Unlock()

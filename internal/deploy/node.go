@@ -1,8 +1,11 @@
 package deploy
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -12,6 +15,13 @@ import (
 	"strings"
 	"time"
 )
+
+type dockerStatusError struct {
+	statusCode int
+	msg        string
+}
+
+func (e *dockerStatusError) Error() string { return e.msg }
 
 // Node talks to the Docker daemon on a panel node (Wings host) to see which
 // image digest each server container actually runs.
@@ -40,7 +50,7 @@ func (n *Node) get(path string, q url.Values, out any) error {
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("docker GET %s: %s %s", path, resp.Status, b)
+		return &dockerStatusError{statusCode: resp.StatusCode, msg: fmt.Sprintf("docker GET %s: %s %s", path, resp.Status, b)}
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
@@ -97,6 +107,10 @@ func (n *Node) runningServers(uuid string) ([]RunningServer, error) {
 			State  struct{ Status string }
 		}
 		if err := n.get("/containers/"+c.ID+"/json", nil, &ins); err != nil {
+			var statusErr *dockerStatusError
+			if errors.As(err, &statusErr) && statusErr.statusCode == http.StatusNotFound {
+				continue
+			}
 			return nil, err
 		}
 		if ins.State.Status != "running" {
@@ -132,10 +146,16 @@ func (n *Node) Pull(repo, tag, digest string) error {
 	if err != nil {
 		return err
 	}
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
 	resp.Body.Close()
-	if resp.StatusCode != 200 || strings.Contains(string(body), `"error"`) {
+	if err != nil {
+		return fmt.Errorf("pull %s@%s: %w", repo, digest, err)
+	}
+	if resp.StatusCode != 200 {
 		return fmt.Errorf("pull %s@%s: %s %s", repo, digest, resp.Status, lastLine(body))
+	}
+	if pullErr := parsePullStreamError(body); pullErr != "" {
+		return fmt.Errorf("pull %s@%s: %s", repo, digest, pullErr)
 	}
 	q = url.Values{"repo": {repo}, "tag": {tag}}
 	req, _ = http.NewRequest(http.MethodPost, "http://docker/v1.45/images/"+url.PathEscape(repo+"@"+digest)+"/tag?"+q.Encode(), nil)
@@ -163,6 +183,33 @@ func (n *Node) ContainerDigest(uuid, repo string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("no running container for server %s on this node", uuid)
+}
+
+func parsePullStreamError(body []byte) string {
+	sc := bufio.NewScanner(bytes.NewReader(body))
+	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for sc.Scan() {
+		line := bytes.TrimSpace(sc.Bytes())
+		if len(line) == 0 {
+			continue
+		}
+		var event struct {
+			Error       string `json:"error"`
+			ErrorDetail struct {
+				Message string `json:"message"`
+			} `json:"errorDetail"`
+		}
+		if json.Unmarshal(line, &event) != nil {
+			continue
+		}
+		if event.Error != "" {
+			return event.Error
+		}
+		if event.ErrorDetail.Message != "" {
+			return event.ErrorDetail.Message
+		}
+	}
+	return ""
 }
 
 func lastLine(b []byte) string {
