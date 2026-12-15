@@ -31,51 +31,57 @@ Java 22, 23, 24, and 26 are end of life and aren't built. Tags never change to a
 ### Release status
 
 <!-- ctyl:status:begin -->
-_Generated from the [`release-state`](https://gitlab.com/asphyxiamywife/ctyl/-/tree/release-state) branch by the release pipeline. Last publication: 2026-12-15 03:02 UTC._
+_Generated from the [`release-state`](https://gitlab.com/asphyxiamywife/ctyl/-/tree/release-state) branch by the release pipeline. Last publication: 2026-12-15 13:57 UTC._
 
 | Image | Java (release date) | Status | Change since previous image | Container built | Image published | Digest |
 |---|---|---|---|---|---|---|
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r1)<br>unknown | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 00:11 UTC | [2026-12-15 02:38 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) | `sha256:5148c124e07c` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 00:14 UTC | [2026-12-15 02:42 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) | `sha256:08ca334a7f3f` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r3)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 00:18 UTC | [2026-12-15 02:47 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) | `sha256:4519b4795f25` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r2)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 00:21 UTC | [2026-12-15 02:52 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) | `sha256:15e0f9538410` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r3)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 00:25 UTC | [2026-12-15 02:57 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) | `sha256:937d20f3b00b` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r2)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 00:29 UTC | [2026-12-15 03:02 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) | `sha256:7f44e4ee79e9` |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r1)<br>unknown | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 11:03 UTC | [2026-12-15 13:34 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) | `sha256:e63ede70135f` |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 11:08 UTC | [2026-12-15 13:38 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) | `sha256:99d485b9ec60` |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r3)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 11:11 UTC | [2026-12-15 13:43 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) | `sha256:f98f0ae3eb19` |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r2)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 11:15 UTC | [2026-12-15 13:48 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) | `sha256:10cfa1284969` |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r3)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 11:18 UTC | [2026-12-15 13:53 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) | `sha256:a15f567b7435` |
+| `registry.gitlab.com/asphyxiamywife/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r2)<br>2026-11-17 | ✅ verified | image/launcher sources updated; Java runtime/source unchanged | 2026-12-15 11:22 UTC | [2026-12-15 13:57 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) | `sha256:bb4d05249b1c` |
 
 <details><summary>Changelog (last 5 image changes per tag)</summary>
 
 **`java_8`**
 
+- [2026-12-15 13:34 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:e63ede70135f`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
 - [2026-12-15 02:38 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:5148c124e07c`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
 - [2026-12-14 21:54 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3198261016) `sha256:b27161298947`: image/launcher sources changed (9b1176745c61 → d90753933302)
 - [2026-12-14 16:44 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3196445330) `sha256:4f86a819e5de`: openssl-provider-legacy-allowed 4.1.1-r0 → 4.1.1-r1
 
 **`java_11`**
 
+- [2026-12-15 13:38 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:99d485b9ec60`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
 - [2026-12-15 02:42 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:08ca334a7f3f`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
 - [2026-12-14 21:59 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3198261016) `sha256:8581c314c803`: image/launcher sources changed (9b1176745c61 → d90753933302)
 - [2026-12-14 16:48 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3196445330) `sha256:85a84b2e0c55`: openssl-provider-legacy-allowed 4.1.1-r0 → 4.1.1-r1
 
 **`java_17`**
 
+- [2026-12-15 13:43 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:f98f0ae3eb19`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
 - [2026-12-15 02:47 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:4519b4795f25`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
 - [2026-12-14 22:04 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3198261016) `sha256:3d8f10f06089`: image/launcher sources changed (9b1176745c61 → d90753933302)
 - [2026-12-14 16:53 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3196445330) `sha256:5092bc8c0623`: openssl-provider-legacy-allowed 4.1.1-r0 → 4.1.1-r1
 
 **`java_21`**
 
+- [2026-12-15 13:48 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:10cfa1284969`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
 - [2026-12-15 02:52 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:15e0f9538410`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
 - [2026-12-14 22:09 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3198261016) `sha256:46fea9de6bc7`: image/launcher sources changed (9b1176745c61 → d90753933302)
 - [2026-12-14 16:58 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3196445330) `sha256:8ac824632a6a`: openssl-provider-legacy-allowed 4.1.1-r0 → 4.1.1-r1
 
 **`java_25`**
 
+- [2026-12-15 13:53 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:a15f567b7435`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
 - [2026-12-15 02:57 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:937d20f3b00b`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
 - [2026-12-14 22:14 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3198261016) `sha256:b28d024a2e73`: image/launcher sources changed (9b1176745c61 → d90753933302)
 - [2026-12-14 17:42 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3197427593) `sha256:ef938c4eb7f9`: openssl-provider-legacy-allowed 4.1.1-r0 → 4.1.1-r1
 
 **`java_27`**
 
+- [2026-12-15 13:57 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:bb4d05249b1c`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
 - [2026-12-15 03:02 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:7f44e4ee79e9`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
 - [2026-12-14 22:19 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3198261016) `sha256:02d4e3fa3f7b`: image/launcher sources changed (9b1176745c61 → d90753933302)
 - [2026-12-14 17:06 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3196445330) `sha256:56a69893eab8`: openssl-provider-legacy-allowed 4.1.1-r0 → 4.1.1-r1
@@ -87,12 +93,12 @@ Java release date is JAVA_VERSION_DATE reported by the bundled runtime, not the 
 <details><summary>Pinned references (exact digests)</summary>
 
 ```
-registry.gitlab.com/asphyxiamywife/ctyl:java_8@sha256:5148c124e07c3da6341f7673033889f41a8ed3f6652d6f714ff65d04059a014f
-registry.gitlab.com/asphyxiamywife/ctyl:java_11@sha256:08ca334a7f3f8f462f5305fdcc74d3af4cbaf8c89d9f4532b61e27505303c365
-registry.gitlab.com/asphyxiamywife/ctyl:java_17@sha256:4519b4795f25afab54da247e5e50aa5f42778349e0b2572a6035589579a680dc
-registry.gitlab.com/asphyxiamywife/ctyl:java_21@sha256:15e0f95384108b540d4d350952899c0715dcf2dca7e19f63b4950e60a92e3870
-registry.gitlab.com/asphyxiamywife/ctyl:java_25@sha256:937d20f3b00bb309519d64d6d6e570b040b4e8eb3dd982aae4e85060f6916936
-registry.gitlab.com/asphyxiamywife/ctyl:java_27@sha256:7f44e4ee79e989afed974e351e0a609a7a0dc039465ab80146d9d3834c716dcb
+registry.gitlab.com/asphyxiamywife/ctyl:java_8@sha256:e63ede70135fca1437867b3f6f1a5e5b2024799953d748e5d827e534c28a9c4b
+registry.gitlab.com/asphyxiamywife/ctyl:java_11@sha256:99d485b9ec60e145cef9a2a2fef6144435afa08b5f47f79e9d24d7a96da80186
+registry.gitlab.com/asphyxiamywife/ctyl:java_17@sha256:f98f0ae3eb198bde597c7a859e6aeb6a441527fb61af9d1906c51f75ba2c3c46
+registry.gitlab.com/asphyxiamywife/ctyl:java_21@sha256:10cfa1284969ac88e79fa285edfdeacd24d11b4a60de06d3a6c31be375411571
+registry.gitlab.com/asphyxiamywife/ctyl:java_25@sha256:a15f567b7435d89ed28eab9ad740a24b21c9a2aa6bf3407a042e8564f1c2a2d9
+registry.gitlab.com/asphyxiamywife/ctyl:java_27@sha256:bb4d05249b1ccc7a2a637bdb1f755d0411559e8d674e831a3a853ea5960a7e23
 ```
 
 </details>
