@@ -154,3 +154,33 @@ func TestPlanPreservesVendorRuntimeAndFlagsUnknownAncestry(t *testing.T) {
 		t.Fatalf("ancestry failure: %+v alerts=%v", entry, alerts)
 	}
 }
+
+type java11History struct{ vendorHistory }
+
+func (java11History) Tags(string) (map[string]string, error) {
+	return map[string]string{"jdk-11.0.34-ga": "abcdef1"}, nil
+}
+
+func TestPlanHandlesMissingSourceWithNewGA(t *testing.T) {
+	p, err := policy.Load("../../policy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, _ := p.Line(11)
+	for _, tc := range []struct{ name, repo, commit string }{
+		{"missing source", "", ""},
+		{"missing repository", "", "abcdef0"},
+		{"invalid commit", l.UpstreamRepo, "invalid"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := t.TempDir()
+			writeProbeState(t, state, State{Tag: l.Tag, Digest: digestNew, Promoted: true, Status: "verified",
+				Distribution: "wolfi", RuntimeVersion: "11.0.33.1+0-wolfi-r1", PolicyDigest: p.Digest, UpstreamGA: "jdk-11.0.33.1-ga",
+				SourceRepo: tc.repo, SourceCommit: tc.commit})
+			entry, alerts := planLine(commonFlags{}, p, l, java11History{}, state, "", "", false, probeNow)
+			if !strings.Contains(strings.Join(entry.Reasons, " "), "jdk-11.0.34-ga") || !strings.Contains(strings.Join(alerts, " "), "source") || !entry.PreferFresh {
+				t.Errorf("missing source with newer GA: entry=%+v alerts=%v", entry, alerts)
+			}
+		})
+	}
+}

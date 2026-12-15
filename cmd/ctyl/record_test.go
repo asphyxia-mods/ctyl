@@ -132,3 +132,25 @@ func TestDigestFailsUnlessTheTagIsConfirmedMissing(t *testing.T) {
 		}
 	}
 }
+
+func TestMarkRequiresARejectionForTheRecordedLine(t *testing.T) {
+	dir := t.TempDir()
+	state, report := filepath.Join(dir, "java_21.json"), filepath.Join(dir, "gate.json")
+	if err := writeJSON(state, State{Line: 21, Tag: "java_21", Digest: digestOld, Status: evaluate.StatusVerified, GateRunID: 100}); err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range []GateResult{
+		{Line: 21, Tag: "java_21", Status: evaluate.StatusVerified, Promotable: true, RunID: 200},
+		{Line: 17, Tag: "java_17", Status: evaluate.StatusVulnerable, RunID: 200},
+	} {
+		if err := writeJSON(report, g); err != nil {
+			t.Fatal(err)
+		}
+		if err := cmdMark([]string{"--report", report, "--state", state}); err == nil {
+			t.Errorf("marked state with invalid report %+v", g)
+		}
+	}
+	if got, err := readState(state); err != nil || got.GateRunID != 100 || got.Status != evaluate.StatusVerified {
+		t.Errorf("state after invalid reports: %+v, error %v", got, err)
+	}
+}

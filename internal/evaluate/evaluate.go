@@ -6,6 +6,7 @@ package evaluate
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -269,8 +270,21 @@ func evaluateBaseline(o policy.Override, c Candidate, src sourceInfo, anc Ancest
 	return f
 }
 
+func containsOptions(options, required string) bool {
+	have, want := strings.Fields(options), strings.Fields(required)
+	if len(want) == 0 {
+		return false
+	}
+	for i := 0; i+len(want) <= len(have); i++ {
+		if slices.Equal(have[i:i+len(want)], want) {
+			return true
+		}
+	}
+	return false
+}
+
 func acceptedMitigation(p *policy.Policy, a policy.Advisory, c Candidate, now time.Time) bool {
-	if a.Mitigation == nil || !strings.Contains(c.JDKJavaOptions, a.Mitigation.JDKJavaOptions) {
+	if a.Mitigation == nil || !containsOptions(c.JDKJavaOptions, a.Mitigation.JDKJavaOptions) {
 		return false
 	}
 	for _, o := range p.Overrides {

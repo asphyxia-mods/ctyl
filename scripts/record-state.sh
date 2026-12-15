@@ -49,17 +49,38 @@ for f in "$new"/java_*.json; do
       {tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
       upstream_latest_ga_date, published_at, latency_hours, reason: $reason}' "$f" >> "$work/state/latency.jsonl"
 done
-# Lines whose candidates were all rejected: keep the published digest, but
-# record the current (non-verified) status so it is visible and alerted.
-for env_file in "$new"/gates/java_*/selected.env; do
-  # shellcheck disable=SC1090
-  (source "$env_file"; [[ -z ${SELECTED:-} ]] || exit 0
-   gate=$(find "$(dirname "$env_file")" -mindepth 2 -maxdepth 2 -name gate.json | sort | head -1)
-   [[ -n $gate ]] || exit 0
-   rc=0
-   ctyl mark --report "$gate" --state "$work/state/$TAG.json" || rc=$?
-   [[ $rc == 4 ]] && log "$TAG: keeping the recorded state"
-   [[ $rc == 0 || $rc == 4 ]])
+# GitLab keeps the build directory name. GitHub uses the artifact name.
+for gates in "$new"/gates/{java_*,gate-java_*}; do
+  tag=${gates##*/}
+  tag=${tag#gate-}
+  [[ $tag =~ ^java_[0-9]+$ && ! -f $new/$tag.json ]] || continue
+  current="$work/state/$tag.json"
+  digest=""
+  if [[ -f $current ]]; then
+    digest=$(jq -r '.digest // empty' "$current")
+  fi
+  # Selection can precede a failed test or publication. Prefer the rejection
+  # of the published digest, falling back only when every candidate failed.
+  gate=""
+  for report in "$gates"/*/gate.json; do
+    rejected=$(jq -r --arg tag "$tag" 'select(.tag == $tag and .promotable == false) | .index_digest // empty' "$report")
+    [[ -n $rejected ]] || continue
+    if [[ $rejected == "$digest" ]]; then
+      gate=$report
+      break
+    fi
+    if [[ -z $gate && -f $gates/selected.env ]] && grep -qx 'SELECTED=' "$gates/selected.env"; then
+      gate=$report
+    fi
+  done
+  [[ -n $gate ]] || continue
+  rc=0
+  ctyl mark --report "$gate" --state "$current" || rc=$?
+  case $rc in
+    0) ;;
+    4) log "$tag: keeping the recorded state" ;;
+    *) exit "$rc" ;;
+  esac
 done
 ctyl retire --state "$work/state"
 ctyl status --state "$work/state" --out "$work/STATUS.md"

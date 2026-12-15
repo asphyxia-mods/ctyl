@@ -100,7 +100,7 @@ $(cat PATH)        `cat PATH`
 * File checks call `stat(2)` relative to the working directory.
 * `TEXT` is expanded like a double-quoted string, then split on whitespace and globbed just like an unquoted shell command substitution (so `printf %s "-jar {{SERVER_JARFILE}}"` becomes two arguments).
 * `cat PATH` reads a regular file inside the working directory (no absolute paths, `..`, or symlinks escaping the working directory), up to 64 KiB, with no NUL bytes. FIFOs, devices, and other special files are rejected without blocking. Trailing newlines are stripped, and unquoted output is split on whitespace without globbing or re-parsing.
-* Nesting is limited to 2 levels, and every referenced variable must be set even in branches that aren't taken.
+* Nesting is limited to 2 levels. Both branches must use supported syntax and reference defined variables. Only the selected branch reads files with `cat`. For example, Forge Enhanced can start with `unix_args.txt` even when the legacy `.serverjar` file is absent.
 * Any other `$(...)` or backtick expression is rejected.
 
 This covers the official Forge egg (`$( [[ ! -f unix_args.txt ]] && printf %s "-jar {{SERVER_JARFILE}}" || printf %s "@unix_args.txt" )`), the `user_jvm_args.txt` variant, and `` -jar `cat .serverjar` ``.

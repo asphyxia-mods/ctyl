@@ -172,8 +172,13 @@ func planLine(c commonFlags, p *policy.Policy, l policy.Line, cache upstreamHist
 	tags, err := cache.Tags(l.UpstreamRepo)
 	if err != nil {
 		alerts = append(alerts, fmt.Sprintf("%s: upstream monitoring failed: %v", l.Tag, err))
-	} else if ga, gaCommit := evaluate.LatestGA(tags, l.UpstreamTagPattern); ga != "" && st.SourceRepo != "" && gitcache.ValidRev(st.SourceCommit) {
-		contained, err := cache.IsAncestor(st.SourceRepo, gaCommit, st.SourceCommit)
+	} else if ga, gaCommit := evaluate.LatestGA(tags, l.UpstreamTagPattern); ga != "" && st.Digest != "" {
+		var contained bool
+		if !strings.HasPrefix(st.SourceRepo, "https://") || !gitcache.ValidRev(st.SourceCommit) {
+			err = errors.New("published source repository or commit is missing or invalid")
+		} else {
+			contained, err = cache.IsAncestor(st.SourceRepo, gaCommit, st.SourceCommit)
+		}
 		if err != nil {
 			alerts = append(alerts, fmt.Sprintf("%s: upstream ancestry check for %s failed: %v", l.Tag, ga, err))
 			reason("cannot confirm the published build contains upstream %s", ga)

@@ -70,3 +70,27 @@ func TestOverrideExpiry(t *testing.T) {
 		t.Error("expiry is inclusive of the expiry date only")
 	}
 }
+
+func TestInvalidGateEvidenceRejected(t *testing.T) {
+	const affected = "id: EXAMPLE\nseverity: critical\nlines:\n  \"17\":\n    status: affected\n"
+	const advisory = "advisories/example.yaml"
+	for _, tc := range []struct{ name, file, body, want string }{
+		{"invalid severity", "gate.yaml", "blocking_severities: [Critical, high]\n", "unknown blocking severity"},
+		{"empty mitigation", advisory, affected + "mitigation: {}\n", "jdk_java_options"},
+		{"blank mitigation", advisory, affected + "mitigation: {jdk_java_options: '  '}\n", "jdk_java_options"},
+		{"blank fixed version", advisory, affected + "    fixed_versions: {wolfi: ''}\n", "invalid version"},
+		{"placeholder fixed version", advisory, affected + "    fixed_versions: {wolfi: '17.0.x'}\n", "invalid version"},
+		{"invalid affected version", advisory, affected + "    affected_through: {wolfi: unknown}\n", "invalid version"},
+		{"misspelled distribution", advisory, affected + "    fixed_versions: {wolli: '17.0.22'}\n", "unknown distribution"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := copyPolicy(t)
+			if err := os.WriteFile(filepath.Join(dir, tc.file), []byte(tc.body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("Load error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}

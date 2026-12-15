@@ -32,6 +32,8 @@ Version strings alone aren't enough because vendors use different numbering sche
 
 Lines can also be marked `not-affected` with a documented reason (for example, Java4Shell doesn't affect Java 8 or 11 because those releases don't have the Base64 decode intrinsic).
 
+Use lowercase `critical`, `high`, `medium` or `low` for blocking severities. Version rules must name a configured distribution and supply a version that starts with a number. A mitigation requires nonempty `jdk_java_options`, and the gate checks for complete options in the image.
+
 ## Release statuses
 
 | Status | Meaning |
@@ -45,7 +47,9 @@ Any `vulnerable` or `awaiting-verification` finding at a blocking severity (`cri
 
 The gate also checks whether the build includes the latest upstream GA tag (`behind_upstream`). Since every OpenJDK update release is a Critical Patch Update, the planner prefers a fresher vendor build once lag exceeds `upstream_lag_fallback_hours`, and opens an alert once it passes `publication_target_hours`.
 
-## When no candidate passes
+## When a candidate is rejected
+
+If the gate rejects the published digest and a selected replacement fails testing or publication, the recorder applies the rejection to the published digest. A rejection of a different digest does not change the recorded status when a replacement was selected.
 
 If no distribution passes the gate, nothing is published or promoted. The floating tag stays on the last published digest, while the line's status on `release-state` (`STATUS.md`) is updated to reflect the problem (such as `vulnerable`), and the **"Release pipeline failure"** or **"Security status alerts"** issue is opened or updated. Because a non-verified status triggers a rebuild, the scheduled watch pipeline keeps retrying automatically until a fixed build appears.
 

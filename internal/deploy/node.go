@@ -65,27 +65,44 @@ func (r RunningServer) Digest(repo string) string {
 	return ""
 }
 
-// Servers lists server-process containers (both Pterodactyl Wings and
+// Servers lists running server-process containers (both Pterodactyl Wings and
 // Calagopus Wings label them ContainerType=server_process).
 func (n *Node) Servers() ([]RunningServer, error) {
+	return n.runningServers("")
+}
+
+func (n *Node) runningServers(uuid string) ([]RunningServer, error) {
 	var list []struct {
 		ID, Image, ImageID, State string
 		Names                     []string
 	}
-	filters, _ := json.Marshal(map[string][]string{"label": {"ContainerType=server_process"}})
-	if err := n.get("/containers/json", url.Values{"all": {"1"}, "filters": {string(filters)}}, &list); err != nil {
+	filters, _ := json.Marshal(map[string][]string{"label": {"ContainerType=server_process"}, "status": {"running"}})
+	if err := n.get("/containers/json", url.Values{"filters": {string(filters)}}, &list); err != nil {
 		return nil, err
 	}
 	var out []RunningServer
 	for _, c := range list {
-		rs := RunningServer{ConfiguredRef: c.Image, ImageID: c.ImageID, State: c.State}
-		if len(c.Names) > 0 {
-			rs.UUID = strings.TrimPrefix(c.Names[0], "/")
+		if c.State != "running" || len(c.Names) == 0 {
+			continue
 		}
+		id := strings.TrimPrefix(c.Names[0], "/")
+		if id == "" || (uuid != "" && id != uuid) {
+			continue
+		}
+		rs := RunningServer{UUID: id, ConfiguredRef: c.Image, ImageID: c.ImageID, State: c.State}
 		// The list reports an image ID once the tag has moved on; the
 		// container's own config keeps the reference it was created from.
-		var ins struct{ Config struct{ Image string } }
-		if err := n.get("/containers/"+c.ID+"/json", nil, &ins); err == nil && ins.Config.Image != "" {
+		var ins struct {
+			Config struct{ Image string }
+			State  struct{ Status string }
+		}
+		if err := n.get("/containers/"+c.ID+"/json", nil, &ins); err != nil {
+			return nil, err
+		}
+		if ins.State.Status != "running" {
+			continue
+		}
+		if ins.Config.Image != "" {
 			rs.ConfiguredRef = ins.Config.Image
 		}
 		var img struct {
@@ -136,7 +153,7 @@ func (n *Node) Pull(repo, tag, digest string) error {
 // ContainerDigest reports the repository digest the server's current
 // container was created from.
 func (n *Node) ContainerDigest(uuid, repo string) (string, error) {
-	servers, err := n.Servers()
+	servers, err := n.runningServers(uuid)
 	if err != nil {
 		return "", err
 	}
@@ -145,7 +162,7 @@ func (n *Node) ContainerDigest(uuid, repo string) (string, error) {
 			return s.Digest(repo), nil
 		}
 	}
-	return "", fmt.Errorf("no container for server %s on this node", uuid)
+	return "", fmt.Errorf("no running container for server %s on this node", uuid)
 }
 
 func lastLine(b []byte) string {

@@ -172,12 +172,22 @@ func shortDigest(d string) string {
 	return d
 }
 
+func parseFlags(fs *flag.FlagSet, args []string) error {
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 {
+		return fmt.Errorf("%s: unexpected argument %q (boolean flags take values with =)", fs.Name(), fs.Arg(0))
+	}
+	return nil
+}
+
 func status(args []string) error {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
 	var s stateFlags
 	s.register(fs)
 	asJSON := fs.Bool("json", false, "machine-readable output")
-	if err := fs.Parse(args); err != nil {
+	if err := parseFlags(fs, args); err != nil {
 		return err
 	}
 	targets, history, err := s.load()
@@ -199,7 +209,7 @@ func prefetch(args []string) error {
 	fs := flag.NewFlagSet("prefetch", flag.ContinueOnError)
 	var s stateFlags
 	s.register(fs)
-	if err := fs.Parse(args); err != nil {
+	if err := parseFlags(fs, args); err != nil {
 		return err
 	}
 	targets, _, err := s.load()
@@ -228,7 +238,18 @@ func rollout(args []string) error {
 	panelURL := fs.String("url", "", "panel base URL (https)")
 	tokenFile := fs.String("token-file", "", "file containing a client API key (or set CTYL_PANEL_TOKEN)")
 	onNode := fs.Bool("node", false, "this host is the panel node: pre-pull images and verify running digests via Docker")
-	servers := fs.String("servers", "", "comma-separated server names or identifiers to update (default: all outdated)")
+	var selected map[string]bool
+	fs.Func("servers", "comma-separated server names or identifiers to update (default: all outdated)", func(value string) error {
+		selected = make(map[string]bool)
+		for name := range strings.SplitSeq(value, ",") {
+			name = strings.TrimSpace(name)
+			if name == "" {
+				return errors.New("empty server name or identifier")
+			}
+			selected[name] = true
+		}
+		return nil
+	})
 	onlySecurity := fs.Bool("only-security", false, "skip maintenance-only updates")
 	windowSpec := fs.String("window", "", `maintenance window, e.g. "Sat,Sun 04:00-06:00" (outside it nothing is restarted)`)
 	tz := fs.String("timezone", "UTC", "time zone for --window")
@@ -238,7 +259,7 @@ func rollout(args []string) error {
 	stopTimeout := fs.Duration("stop-timeout", 10*time.Minute, "how long to wait for a graceful stop (never forces a kill)")
 	readyTimeout := fs.Duration("ready-timeout", 15*time.Minute, "how long to wait for the server to report running")
 	report := fs.String("report", "", "write JSON results here")
-	if err := fs.Parse(args); err != nil {
+	if err := parseFlags(fs, args); err != nil {
 		return err
 	}
 	token := os.Getenv("CTYL_PANEL_TOKEN")
@@ -286,12 +307,6 @@ func rollout(args []string) error {
 		return err
 	}
 	printPlan(items)
-	selected := map[string]bool{}
-	for _, name := range strings.Split(*servers, ",") {
-		if name != "" {
-			selected[name] = true
-		}
-	}
 	var todo []deploy.Item
 	for _, it := range items {
 		if len(selected) > 0 && !selected[it.Server.Name] && !selected[it.Server.ID] {

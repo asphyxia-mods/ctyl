@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -101,7 +102,9 @@ func Plan(opts Options) ([]Item, error) {
 			return nil, fmt.Errorf("listing containers on this node: %w", err)
 		}
 		for _, r := range rs {
-			running[r.UUID] = r
+			if r.State == "running" && r.UUID != "" {
+				running[r.UUID] = r
+			}
 		}
 	}
 	history := map[string]HistoryRecord{}
@@ -125,7 +128,7 @@ func Plan(opts Options) ([]Item, error) {
 		it.Target = target
 		local, onThisNode := running[s.UUID]
 		if opts.Node != nil && !onThisNode {
-			it.Kind, it.Reason = KindOtherNode, "no container on this node; run the rollout on the node that hosts it"
+			it.Kind, it.Reason = KindOtherNode, "no running container on this node"
 			items = append(items, it)
 			continue
 		}
@@ -221,7 +224,16 @@ func Apply(o Options, it Item) Result {
 		return done("skipped", "target %s is %s (promoted=%v); refusing to deploy an unverified image", short(it.Target.Digest), it.Target.Status, it.Target.Promoted)
 	}
 	targetRef := fmt.Sprintf("%s:%s@%s", o.Repo, it.Tag, it.Target.Digest)
-	checkRunning := func() bool {
+	checkPlan := func() bool {
+		servers, err := o.Panel.Servers()
+		if err != nil {
+			done("failed", "rechecking panel configuration: %v", err)
+			return false
+		}
+		if !slices.Contains(servers, it.Server) {
+			done("skipped", "panel server or image changed since planning (server untouched)")
+			return false
+		}
 		state, err := o.Panel.State(it.Server.ID)
 		if err != nil {
 			done("failed", "reading state: %v", err)
@@ -231,28 +243,31 @@ func Apply(o Options, it Item) Result {
 			done("skipped", "server is %s (server untouched)", state)
 			return false
 		}
+		if o.Node == nil {
+			return true
+		}
+		digest, err := o.Node.ContainerDigest(it.Server.UUID, o.Repo)
+		if err != nil {
+			done("skipped", "cannot confirm running container on this node: %v (server untouched)", err)
+			return false
+		}
+		if digest == "" || digest != it.CurrentDigest {
+			done("skipped", "running digest unknown or changed since planning (server untouched)")
+			return false
+		}
 		return true
 	}
-	if !checkRunning() {
+	if !checkPlan() {
 		return r
 	}
 
 	if o.Node != nil {
-		// Every later step verifies through this node's Docker daemon; a
-		// server hosted elsewhere must not be stopped or restarted from here.
-		digest, err := o.Node.ContainerDigest(it.Server.UUID, o.Repo)
-		if err != nil {
-			return done("skipped", "not on this node: %v (server untouched)", err)
-		}
-		if digest == "" || digest != it.CurrentDigest {
-			return done("skipped", "running digest unknown or changed since planning (server untouched)")
-		}
 		if it.needsPinOnly() {
 			if err := o.Panel.SetImage(it.Server.ID, targetRef); err != nil {
 				return done("failed", "correcting panel pin: %v (server still running)", err)
 			}
-			r.Deployed = digest
-			return done("updated", "corrected panel pin to running image %s without a restart", short(digest))
+			r.Deployed = it.CurrentDigest
+			return done("updated", "corrected panel pin to running image %s without a restart", short(r.Deployed))
 		}
 		o.logf("[%s] pulling %s", it.Server.Name, targetRef)
 		if err := o.Node.Pull(o.Repo, it.Tag, it.Target.Digest); err != nil {
@@ -265,11 +280,11 @@ func Apply(o Options, it Item) Result {
 			return done("failed", "backup: %v (server untouched)", err)
 		}
 	}
+	if (o.Node != nil || o.Backup) && !checkPlan() {
+		return r
+	}
 	if outsideWindow() {
 		return done("skipped", "maintenance window %s closed during preparation (server untouched)", o.Window)
-	}
-	if (o.Node != nil || o.Backup) && !checkRunning() {
-		return r
 	}
 	if err := o.requestStop(it.Server); err != nil {
 		return done("failed", "%v", err)

@@ -39,29 +39,34 @@ func setupPublicationCheckout(t *testing.T) string {
 	return dir
 }
 
-func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
-	dir := setupPublicationCheckout(t)
-	command := func(name string, args ...string) *exec.Cmd {
-		cmd := exec.Command(name, args...)
-		cmd.Env = []string{
-			"PATH=" + filepath.Join(runtime.GOROOT(), "bin") + ":" + os.Getenv("PATH"),
-			"GIT_ALLOW_PROTOCOL=file", "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1", "GOPROXY=off",
-		}
-		for _, k := range []string{"HOME", "GOPATH", "GOCACHE", "GOMODCACHE", "TMPDIR"} {
-			if v, ok := os.LookupEnv(k); ok {
-				cmd.Env = append(cmd.Env, k+"="+v)
-			}
-		}
-		return cmd
+func publicationCommand(name string, args ...string) *exec.Cmd {
+	cmd := exec.Command(name, args...)
+	cmd.Env = []string{
+		"PATH=" + filepath.Join(runtime.GOROOT(), "bin") + ":" + os.Getenv("PATH"),
+		"GIT_ALLOW_PROTOCOL=file", "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1", "GOPROXY=off",
 	}
-	run := func(name string, args ...string) string {
+	for _, k := range []string{"HOME", "GOPATH", "GOCACHE", "GOMODCACHE", "TMPDIR"} {
+		if v, ok := os.LookupEnv(k); ok {
+			cmd.Env = append(cmd.Env, k+"="+v)
+		}
+	}
+	return cmd
+}
+
+func publicationRunner(t *testing.T) func(string, ...string) string {
+	return func(name string, args ...string) string {
 		t.Helper()
-		out, err := command(name, args...).CombinedOutput()
+		out, err := publicationCommand(name, args...).CombinedOutput()
 		if err != nil {
 			t.Fatalf("%s %v: %v\n%s", name, args, err, out)
 		}
 		return string(out)
 	}
+}
+
+func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
+	dir := setupPublicationCheckout(t)
+	run := publicationRunner(t)
 
 	const record = "state/java_21.json"
 	old := State{Line: 21, Tag: "java_21", Distribution: "wolfi", RuntimeVersion: "21.0.13+10", Digest: digestOld, GateRunID: 1,
@@ -122,7 +127,7 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 	confirmPromotion()
 	run("git", "remote", "remove", "origin")
 	metadata := []string{selected, digestNew, "java_21-pinned", "true", "run-2"}
-	if out, err := command("scripts/metadata.sh", metadata...).CombinedOutput(); err == nil {
+	if out, err := publicationCommand("scripts/metadata.sh", metadata...).CombinedOutput(); err == nil {
 		t.Fatalf("metadata succeeded without access to origin: %s", out)
 	}
 	if _, err := os.Stat(record); !os.IsNotExist(err) {
@@ -135,9 +140,13 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 		if attempt == 1 && !reflect.DeepEqual(recorded(), old) {
 			t.Fatal("publication changed release-state before the record job")
 		}
+		rejected := GateResult{Line: 21, Tag: "java_21", Distribution: "corretto", RunID: gate.RunID, IndexDigest: digestOld, Status: evaluate.StatusVulnerable}
+		if err := writeJSON("state/gates/gate-java_21/corretto/gate.json", rejected); err != nil {
+			t.Fatal(err)
+		}
 		run("scripts/record-state.sh", "state", repo, "retry")
 		got := recorded()
-		if got.Digest != digestNew || !got.Promoted || got.GateRunID != gate.RunID || len(got.Changelog) != 2 ||
+		if got.Digest != digestNew || got.Status != evaluate.StatusVerified || !got.Promoted || got.GateRunID != gate.RunID || len(got.Changelog) != 2 ||
 			got.Changelog[0].Digest != digestNew || !reflect.DeepEqual(got.Changelog[1:], old.Changelog) ||
 			!reflect.DeepEqual(got.Changelog[0].Changes, []string{"glibc 2.44-r35 → 2.44-r36"}) {
 			t.Fatalf("retry %d: incorrect recorded history: %+v", attempt, got)
@@ -146,5 +155,58 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 		if strings.Count(latency, digestNew) != 1 {
 			t.Fatalf("retry %d: expected one latency record for the publication: %s", attempt, latency)
 		}
+	}
+}
+
+func TestRecordRejectionOfLiveDigest(t *testing.T) {
+	for _, tc := range []struct {
+		name, artifact, selected, rejectedDigest, wantStatus string
+		wantRun                                              int64
+	}{
+		{"selected replacement failed tests", "java_17", "corretto", digestOld, evaluate.StatusVulnerable, 200},
+		{"GitHub gate artifact directory", "gate-java_17", "", digestOld, evaluate.StatusVulnerable, 200},
+		{"GitLab all candidates rejected", "java_17", "", digestOld, evaluate.StatusVulnerable, 200},
+		{"unrelated rejection with selection", "gate-java_17", "corretto", digestNew, evaluate.StatusVerified, 100},
+		{"no passing candidate or exact match", "java_17", "", digestNew, evaluate.StatusAwaiting, 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := setupPublicationCheckout(t)
+			run := publicationRunner(t)
+			save := func(name string, value any) {
+				t.Helper()
+				if err := writeJSON(name, value); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const record = "state/java_17.json"
+			save(record, State{Line: 17, Tag: "java_17", Status: evaluate.StatusVerified, Promoted: true, Digest: digestOld, GateRunID: 100})
+			run("git", "init", "-q", "-b", "main")
+			run("git", "add", record)
+			run("git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-qm", "previous release")
+			run("git", "branch", "release-state")
+			run("git", "remote", "add", "origin", dir)
+
+			gates := filepath.Join("new-state", "gates", tc.artifact)
+			rejected := GateResult{Line: 17, Tag: "java_17", Distribution: "wolfi", RunID: 200, IndexDigest: tc.rejectedDigest, Status: evaluate.StatusVulnerable}
+			save(filepath.Join(gates, "wolfi", "gate.json"), rejected)
+			if tc.selected != "" {
+				save(filepath.Join(gates, tc.selected, "gate.json"), GateResult{Line: 17, Tag: "java_17", Distribution: tc.selected,
+					RunID: 200, IndexDigest: "sha256:" + strings.Repeat("3", 64), Status: evaluate.StatusVerified, Promotable: true})
+			} else {
+				save(filepath.Join(gates, "corretto", "gate.json"), GateResult{Line: 17, Tag: "java_17", Distribution: "corretto",
+					RunID: 200, IndexDigest: digestNew, Status: evaluate.StatusAwaiting})
+			}
+			if err := os.WriteFile(filepath.Join(gates, "selected.env"), []byte("TAG=java_17\nSELECTED="+tc.selected+"\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			run("scripts/record-state.sh", "new-state", "localhost:5000/review")
+			var got State
+			if err := json.Unmarshal([]byte(run("git", "show", "release-state:"+record)), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Digest != digestOld || got.Status != tc.wantStatus || got.GateRunID != tc.wantRun {
+				t.Fatalf("want %s in run %d for the live digest, got status=%s run=%d digest=%s", tc.wantStatus, tc.wantRun, got.Status, got.GateRunID, got.Digest)
+			}
+		})
 	}
 }

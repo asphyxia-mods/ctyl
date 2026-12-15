@@ -17,16 +17,16 @@ const (
 // fakePanel simulates a panel daemon: start/stop take effect on the next
 // State call, and a start can be made to crash.
 type fakePanel struct {
-	servers             []Server
-	state               map[string]string
-	pending             map[string]string
-	images              map[string]string
-	calls               []string
-	crash               bool
-	slowStop            bool
-	backupErr           error
-	offlineDuringBackup bool
-	node                *fakeNode
+	servers      []Server
+	state        map[string]string
+	pending      map[string]string
+	images       map[string]string
+	calls        []string
+	crash        bool
+	slowStop     bool
+	backupErr    error
+	duringBackup func()
+	node         *fakeNode
 }
 
 func newFakePanel(servers ...Server) *fakePanel {
@@ -84,8 +84,8 @@ func (p *fakePanel) State(id string) (string, error) {
 }
 func (p *fakePanel) Backup(id, name string, _ time.Duration) error {
 	p.calls = append(p.calls, "backup")
-	if p.offlineDuringBackup {
-		p.state[id] = "offline"
+	if p.duringBackup != nil {
+		p.duringBackup()
 	}
 	return p.backupErr
 }
@@ -100,7 +100,7 @@ type fakeNode struct {
 func (n *fakeNode) Servers() ([]RunningServer, error) {
 	var out []RunningServer
 	for id, d := range n.containers {
-		out = append(out, RunningServer{UUID: id, RepoDigests: []string{repo + "@" + d}})
+		out = append(out, RunningServer{UUID: id, State: "running", RepoDigests: []string{repo + "@" + d}})
 	}
 	return out, nil
 }
@@ -454,7 +454,7 @@ func TestApplyLeavesInactiveServersAlone(t *testing.T) {
 		t.Run(state, func(t *testing.T) {
 			p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21@" + dOld})
 			p.state["a"] = state
-			p.offlineDuringBackup = true
+			p.duringBackup = func() { p.state["a"] = "offline" }
 			n := &fakeNode{containers: map[string]string{"a": dOld}}
 			o := options(p, n)
 			o.Backup = true
@@ -484,6 +484,55 @@ func TestPlanBlocksUnverifiedReleaseEvenWhenDigestMatches(t *testing.T) {
 			it := items[0]
 			if it.Kind != KindBlocked || o.Wanted(it) || !strings.Contains(it.Reason, status) {
 				t.Fatalf("incorrect plan: %+v", it)
+			}
+		})
+	}
+}
+
+func TestApplyRechecksDigestAfterBackup(t *testing.T) {
+	p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21"})
+	n := &fakeNode{containers: map[string]string{"a": dOld}}
+	p.node = n
+	o := options(p, n)
+	p.duringBackup = func() { n.containers["a"] = dNew }
+	o.Backup = true
+	items, err := Plan(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := Apply(o, items[0])
+	if result.Outcome != "skipped" || len(p.calls) != 1 || p.calls[0] != "backup" {
+		t.Fatalf("already updated during backup, actions %v, result %s", p.calls, result.Detail)
+	}
+}
+
+func TestApplySkipsWhenPanelImageChangedAfterPlanning(t *testing.T) {
+	for _, test := range []string{"panel-only", "pin correction", "during backup", "server replaced"} {
+		t.Run(test, func(t *testing.T) {
+			p := newFakePanel(Server{ID: "a", UUID: "a", Image: repo + ":java_21@" + dOld})
+			o := options(p, nil)
+			if test == "pin correction" {
+				o.Node = &fakeNode{containers: map[string]string{"a": dNew}}
+			}
+			items, err := Plan(o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			changeImage := func() { p.images["a"] = repo + ":java_25" }
+			var want string
+			switch test {
+			case "during backup":
+				o.Backup = true
+				p.duringBackup = changeImage
+				want = "backup"
+			case "server replaced":
+				p.servers[0].UUID = "replacement"
+			default:
+				changeImage()
+			}
+			result := Apply(o, items[0])
+			if result.Outcome != "skipped" || strings.Join(p.calls, " ") != want {
+				t.Fatalf("actions %v, result %s", p.calls, result.Detail)
 			}
 		})
 	}

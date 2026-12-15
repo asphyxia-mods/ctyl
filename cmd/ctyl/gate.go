@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -372,13 +373,16 @@ func cmdMark(args []string) error {
 	if err != nil {
 		return err
 	}
-	var s State
-	if data, err := os.ReadFile(*state); err == nil {
-		if err := json.Unmarshal(data, &s); err != nil {
-			return err
-		}
-	} else {
+	if g.Promotable {
+		return fmt.Errorf("%s: cannot mark a promotable gate report as a rejection", g.Tag)
+	}
+	s, err := readState(*state)
+	if errors.Is(err, os.ErrNotExist) {
 		s = State{Line: g.Line, Tag: g.Tag, Packages: map[string][]string{}}
+	} else if err != nil {
+		return err
+	} else if s.Tag != g.Tag || s.Line != g.Line {
+		return fmt.Errorf("gate report for %s (Java %d) does not match %s (Java %d)", g.Tag, g.Line, s.Tag, s.Line)
 	}
 	if s.GateRunID > g.RunID {
 		return &staleRecord{fmt.Sprintf("%s: recorded state comes from run %d, newer than this rejection from run %d", s.Tag, s.GateRunID, g.RunID)}
@@ -392,7 +396,7 @@ func cmdMark(args []string) error {
 	if len(g.Reports) > 0 {
 		s.Findings = g.Reports[0].Findings
 	}
-	if s.Status == evaluate.StatusVerified && !g.Promotable {
+	if s.Status == evaluate.StatusVerified {
 		s.Status = evaluate.StatusAwaiting
 	}
 	return writeJSON(*state, s)

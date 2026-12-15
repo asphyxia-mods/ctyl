@@ -149,6 +149,7 @@ func TestStrictMode(t *testing.T) {
 }
 
 const forgeIdiom = `java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true $( [[  ! -f unix_args.txt ]] && printf %s "-jar {{SERVER_JARFILE}}" || printf %s "@unix_args.txt" )`
+const forgeEnhancedIdiom = "java $([[ ! -f unix_args.txt ]] && printf %s \"-jar `cat .serverjar`\" || printf %s \"@unix_args.txt\")"
 
 func TestCompatibilityIdioms(t *testing.T) {
 	base := []string{"java", "-Xms128M", "-XX:MaxRAMPercentage=95.0", "-Dterminal.jline=false", "-Dterminal.ansi=true"}
@@ -164,8 +165,16 @@ func TestCompatibilityIdioms(t *testing.T) {
 			map[string]string{"user_jvm_args.txt": ""}, []string{"java", "@user_jvm_args.txt", "-jar", "x"}},
 		{"optional user args absent", `java $([[ -f user_jvm_args.txt ]] && printf %s "@user_jvm_args.txt") -jar x`, nil, []string{"java", "-jar", "x"}},
 		{"single bracket test", `java $( [ -e a ] && printf '%s' 'yes' || printf "%s" no )`, nil, []string{"java", "no"}},
-		{"backtick cat inside printf", "java $([[ ! -f unix_args.txt ]] && printf %s \"-jar `cat .serverjar`\" || printf %s \"@unix_args.txt\")",
+		{"forge enhanced, modern installer", forgeEnhancedIdiom, map[string]string{"unix_args.txt": "-p x"}, []string{"java", "@unix_args.txt"}},
+		{"forge enhanced, legacy jar", forgeEnhancedIdiom,
 			map[string]string{".serverjar": "forge-1.12.2.jar\n"}, []string{"java", "-jar", "forge-1.12.2.jar"}},
+		{"inactive alternative", `java $([[ -f x ]] && printf %s yes || printf %s $(cat missing))`,
+			map[string]string{"x": ""}, []string{"java", "yes"}},
+		{"inactive optional argument", `java $([[ -f x ]] && printf %s "$(cat missing)")`, nil, []string{"java"}},
+		{"active alternative", `java $([[ -f x ]] && printf %s "$(cat missing)" || printf %s "$(cat flags)")`,
+			map[string]string{"flags": "-Xmx1G  *.jar\n", "a.jar": ""}, []string{"java", "-Xmx1G", "*.jar"}},
+		{"quoted operators", `java $([[ -f x ]]&&printf %s "a&&b||c"||printf %s no)`,
+			map[string]string{"x": ""}, []string{"java", "a&&b||c"}},
 		{"cat output is split but not globbed", "java `cat flags.txt`", map[string]string{"flags.txt": "-Xmx1G  *.jar\n\n", "a.jar": ""},
 			[]string{"java", "-Xmx1G", "*.jar"}},
 		{"quoted command substitution is one argument", `java "$(cat name.txt)"`, map[string]string{"name.txt": "a b\n"}, []string{"java", "a b"}},
@@ -258,6 +267,9 @@ func TestRejected(t *testing.T) {
 		{"test without printf", "java $( [[ -f x ]] )", "unsupported command substitution"},
 		{"unsupported test op", "java $( [[ -x x ]] && printf %s y )", "unsupported command substitution"},
 		{"printf with format", `java $( [[ -f x ]] && printf "%s %s" a b )`, "unsupported command substitution"},
+		{"inactive command", `java $([[ -f x ]] && printf %s "$(id)")`, "unsupported command substitution"},
+		{"inactive cat arity", `java $([[ -f x ]] && printf %s "$(cat a b)")`, "cat takes exactly one file"},
+		{"extra operator", `java $([[ -f x ]] && printf %s x || printf %s y || printf %s z)`, "unexpected operator"},
 		{"cat outside workdir", "java `cat ../../etc/passwd`", "only relative paths"},
 		{"cat absolute", "java `cat /etc/passwd`", "only relative paths"},
 		{"nested too deeply", "java $(cat $(cat $(cat x)))", "nested too deeply"},
@@ -328,6 +340,8 @@ func TestExpansionErrors(t *testing.T) {
 		{"empty template", "   ", "no command", Options{}},
 		{"only assignments", "A=1 B=2", "no command", Options{}},
 		{"only empty variable", "{{EMPTY}}", "no command", Options{}},
+		{"missing legacy jar", forgeEnhancedIdiom, `cat ".serverjar"`, Options{}},
+		{"unset variable in inactive branch", `java $([[ -f x ]] && printf %s "$(cat $NOPE)")`, "variable NOPE is not set", Options{}},
 		{"cat missing file", "java `cat nope.txt`", "cat \"nope.txt\"", Options{}},
 		{"whitespace var unquoted in idiom", "java $( [[ -f {{SPACED}} ]] && printf %s x )", "contains whitespace", Options{}},
 		{"arithmetic injection via subscript", "java $((ARRAY*2))", `variable ARRAY is "a[$(id)]"`, Options{}},

@@ -9,7 +9,6 @@ import (
 // token is produced only in idiom mode, where the parser tokenizes the body of
 // a command substitution instead of building an argument vector.
 type token struct {
-	op     string // "&&" or "||"; empty for words
 	raw    string // exact source text of a word, used for keyword matching
 	pieces []piece
 }
@@ -36,9 +35,10 @@ type parser struct {
 	commandStarted bool
 
 	// idiom mode: tokens are collected instead of argv; depth bounds nesting.
-	idiom  bool
-	tokens []token
-	depth  int
+	idiom     bool
+	tokens    []token
+	depth     int
+	skipReads bool
 
 	arithDepth int
 }
@@ -50,6 +50,9 @@ func (p *parser) syntaxErr(off int, format string, args ...any) error {
 func (p *parser) run() error {
 	for p.pos < len(p.src) {
 		c := p.src[p.pos]
+		if p.idiom && (strings.HasPrefix(p.src[p.pos:], "&&") || strings.HasPrefix(p.src[p.pos:], "||")) {
+			break
+		}
 		if isIFS(c) || c == '\r' {
 			if err := p.endWord(); err != nil {
 				return err
@@ -244,14 +247,6 @@ func (p *parser) operator() error {
 		if two := p.src[p.pos : p.pos+2]; two == "&&" || two == "||" || two == ">>" || two == "<<" || two == "&>" || two == ";;" {
 			op = two
 		}
-	}
-	if p.idiom && (op == "&&" || op == "||") {
-		if err := p.endWord(); err != nil {
-			return err
-		}
-		p.tokens = append(p.tokens, token{op: op})
-		p.pos += 2
-		return nil
 	}
 	var what string
 	switch op {
@@ -473,6 +468,9 @@ func (p *parser) addVarValue(name, value string) error {
 // unquotedSplit applies shell field splitting (IFS = space, tab, newline) to
 // the result of an unquoted expansion.
 func (p *parser) unquotedSplit(pieces []piece) error {
+	if p.skipReads {
+		p.cur.present = true
+	}
 	if p.assign != "" || p.idiom {
 		for _, pc := range pieces {
 			p.cur.addNonEmpty(pc.text, pc.glob && p.idiom)

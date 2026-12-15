@@ -262,10 +262,13 @@ func TestVerifyOverride(t *testing.T) {
 func TestAcceptMitigatedRequiresMitigationInImage(t *testing.T) {
 	p := withOverride(t, loadPolicy(t), policy.Override{Kind: policy.OverrideAcceptMitigated, Advisory: "CVE-2026-114938", Line: 17})
 	c := Candidate{Line: line(t, p, 17), Distribution: "wolfi", Release: release(t, "wolfi-17.0.21.0.3-r1.release")}
-	if r := Evaluate(p, c, graph(), now); r.Promotable {
-		t.Error("accepted without the mitigation in the image")
+	for _, options := range []string{"", "-XX:-UseBASE64IntrinsicsExtra", "-Dexample=-XX:-UseBASE64Intrinsics"} {
+		c.JDKJavaOptions = options
+		if r := Evaluate(p, c, graph(), now); r.Promotable {
+			t.Errorf("accepted without the mitigation in the image: %q", options)
+		}
 	}
-	c.JDKJavaOptions = "-XX:-UseBASE64Intrinsics"
+	c.JDKJavaOptions = "-Xms128m -XX:-UseBASE64Intrinsics -Xmx1g"
 	r := Evaluate(p, c, graph(), now)
 	if !r.Promotable || r.Status != StatusVulnerable {
 		t.Errorf("mitigated build must be promotable but still reported vulnerable: %+v", r)

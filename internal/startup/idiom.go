@@ -24,35 +24,41 @@ func (p *parser) evalIdiom(body string, offset int) ([]piece, error) {
 	if p.depth >= maxIdiomDepth {
 		return nil, p.syntaxErr(offset, "command substitutions nested too deeply")
 	}
-	sub := &parser{src: body, opts: p.opts, idiom: true, depth: p.depth + 1}
-	if err := sub.run(); err != nil {
+	sub := &parser{src: body, opts: p.opts, idiom: true, depth: p.depth + 1, skipReads: p.skipReads}
+	pieces, err := sub.matchIdiom()
+	if err != nil {
 		var se *SyntaxError
 		if errors.As(err, &se) {
-			return nil, &SyntaxError{Offset: offset + 2 + se.Offset, Msg: se.Msg}
+			start := offset + 1
+			if p.src[offset] == '$' {
+				start++
+			}
+			return nil, &SyntaxError{Offset: start + se.Offset, Msg: se.Msg}
 		}
-		return nil, err
-	}
-	pieces, err := p.matchIdiom(sub.tokens, offset)
-	if err != nil {
 		return nil, err
 	}
 	return trimTrailingNewlines(pieces), nil
 }
 
-func (p *parser) matchIdiom(toks []token, offset int) ([]piece, error) {
-	unsupported := func(why string) error {
-		return p.syntaxErr(offset, "unsupported command substitution (%s); only `[[ -f FILE ]] && printf %%s \"...\" [|| printf %%s \"...\"]` and `cat FILE` are supported without a shell", why)
+func (p *parser) unsupportedIdiom(why string) error {
+	return p.syntaxErr(p.pos, "unsupported command substitution (%s); only `[[ -f FILE ]] && printf %%s \"...\" [|| printf %%s \"...\"]` and `cat FILE` are supported without a shell", why)
+}
+
+func (p *parser) matchIdiom() ([]piece, error) {
+	if err := p.run(); err != nil {
+		return nil, err
 	}
+	toks := p.tokens
 	isWord := func(i int, raw string) bool {
-		return i < len(toks) && toks[i].op == "" && toks[i].raw == raw
+		return i < len(toks) && toks[i].raw == raw
 	}
 	if len(toks) == 0 {
-		return nil, unsupported("empty")
+		return nil, p.unsupportedIdiom("empty")
 	}
 
 	if isWord(0, "cat") {
-		if len(toks) != 2 || toks[1].op != "" {
-			return nil, unsupported("cat takes exactly one file")
+		if len(toks) != 2 || p.pos != len(p.src) {
+			return nil, p.unsupportedIdiom("cat takes exactly one file")
 		}
 		content, err := p.readFile(toks[1].value())
 		if err != nil {
@@ -68,44 +74,46 @@ func (p *parser) matchIdiom(toks []token, offset int) ([]piece, error) {
 	case isWord(0, "["):
 		closer = "]"
 	default:
-		return nil, unsupported(fmt.Sprintf("command %q", toks[0].raw+toks[0].op))
+		return nil, p.unsupportedIdiom(fmt.Sprintf("command %q", toks[0].raw))
 	}
 	i := 1
 	negate := isWord(i, "!")
 	if negate {
 		i++
 	}
-	if i+2 >= len(toks) || toks[i].op != "" || toks[i+1].op != "" {
-		return nil, unsupported("malformed test")
+	if i+2 >= len(toks) {
+		return nil, p.unsupportedIdiom("malformed test")
 	}
 	testOp := toks[i].raw
 	path := toks[i+1].value()
 	i += 2
-	if !isWord(i, closer) {
-		return nil, unsupported("test must be a single file test closed by " + closer)
+	if !isWord(i, closer) || i+1 != len(toks) {
+		return nil, p.unsupportedIdiom("test must be a single file test closed by " + closer)
 	}
-	i++
 	result, err := p.fileTest(testOp, path)
 	if err != nil {
-		return nil, unsupported(err.Error())
+		return nil, p.unsupportedIdiom(err.Error())
 	}
 	result = result != negate
 
-	if i >= len(toks) || toks[i].op != "&&" {
-		return nil, unsupported("test must be followed by && printf %s")
+	if !strings.HasPrefix(p.src[p.pos:], "&&") {
+		return nil, p.unsupportedIdiom("test must be followed by && printf %s")
 	}
-	thenText, i, ok := printfAt(toks, i+1)
-	if !ok {
-		return nil, unsupported("expected printf %s TEXT after &&")
+	thenText, err := p.printfBranch(result)
+	if err != nil {
+		return nil, err
 	}
 	var elseText []piece
-	if i < len(toks) {
-		if toks[i].op != "||" {
-			return nil, unsupported("expected || printf %s TEXT")
+	if p.pos < len(p.src) {
+		if !strings.HasPrefix(p.src[p.pos:], "||") {
+			return nil, p.unsupportedIdiom("expected || printf %s TEXT")
 		}
-		elseText, i, ok = printfAt(toks, i+1)
-		if !ok || i != len(toks) {
-			return nil, unsupported("expected printf %s TEXT after ||")
+		elseText, err = p.printfBranch(!result)
+		if err != nil {
+			return nil, err
+		}
+		if p.pos != len(p.src) {
+			return nil, p.unsupportedIdiom("unexpected operator after printf")
 		}
 	}
 	if result {
@@ -114,14 +122,17 @@ func (p *parser) matchIdiom(toks []token, offset int) ([]piece, error) {
 	return elseText, nil
 }
 
-func printfAt(toks []token, i int) ([]piece, int, bool) {
-	if i+2 >= len(toks) {
-		return nil, i, false
+func (p *parser) printfBranch(selected bool) ([]piece, error) {
+	branch := parser{src: p.src, pos: p.pos + 2, opts: p.opts, idiom: true, depth: p.depth, skipReads: p.skipReads || !selected}
+	if err := branch.run(); err != nil {
+		return nil, err
 	}
-	if toks[i].op != "" || toks[i].raw != "printf" || toks[i+1].op != "" || toks[i+1].value() != "%s" || toks[i+2].op != "" {
-		return nil, i, false
+	toks := branch.tokens
+	if len(toks) != 3 || toks[0].raw != "printf" || toks[1].value() != "%s" {
+		return nil, p.unsupportedIdiom("expected printf %s TEXT")
 	}
-	return toks[i+2].pieces, i + 3, true
+	p.pos = branch.pos
+	return toks[2].pieces, nil
 }
 
 func (p *parser) fileTest(op, path string) (bool, error) {
@@ -157,6 +168,9 @@ func (p *parser) readFile(path string) (string, error) {
 	clean := filepath.Clean(path)
 	if path == "" || !filepath.IsLocal(clean) {
 		return "", &ExpansionError{fmt.Sprintf("cat %q: only relative paths inside the working directory are allowed", path)}
+	}
+	if p.skipReads {
+		return "", nil
 	}
 	root, err := os.OpenRoot(cmp.Or(p.opts.Dir, "."))
 	if err != nil {

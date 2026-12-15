@@ -187,6 +187,7 @@ func (p *Policy) Candidates() []string {
 
 var (
 	commitRE   = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	versionRE  = regexp.MustCompile(`^[0-9]+(u[0-9]+)?(\.[0-9]+)*([+_-][0-9A-Za-z]+(\.[0-9A-Za-z]+)*)*$`)
 	severities = map[string]bool{"critical": true, "high": true, "medium": true, "low": true}
 )
 
@@ -324,15 +325,33 @@ func (p *Policy) validate() error {
 	if len(p.Gate.BlockingSeverities) == 0 {
 		bad("gate: blocking_severities must not be empty")
 	}
+	for _, severity := range p.Gate.BlockingSeverities {
+		if !severities[severity] {
+			bad("gate: unknown blocking severity %q", severity)
+		}
+	}
 
 	for _, a := range p.Advisories {
 		if a.ID == "" || !severities[a.Severity] {
 			bad("%s: id and a valid severity are required", a.File)
 		}
+		if a.Mitigation != nil && strings.TrimSpace(a.Mitigation.JDKJavaOptions) == "" {
+			bad("%s: mitigation requires nonempty jdk_java_options", a.File)
+		}
 		for line, al := range a.Lines {
 			major, err := strconv.Atoi(line)
 			if err != nil {
 				bad("%s: line key %q is not a number", a.File, line)
+			}
+			for field, versions := range map[string]map[string]string{"fixed_versions": al.FixedVersions, "affected_through": al.AffectedThrough} {
+				for dist, version := range versions {
+					if _, ok := p.Distributions[dist]; !ok {
+						bad("%s line %s: %s names unknown distribution %q", a.File, line, field, dist)
+					}
+					if !versionRE.MatchString(version) {
+						bad("%s line %s: %s for %s has invalid version %q", a.File, line, field, dist, version)
+					}
+				}
 			}
 			switch al.Status {
 			case "not-affected":
