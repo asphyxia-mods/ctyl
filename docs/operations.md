@@ -57,7 +57,7 @@ Check that `record` runs with the new artifact. Retry it if it already ran witho
 
 ## Tracking release latency
 
-`release-state/state/latency.jsonl` appends one entry per publication with `upstream_latest_ga_date`, `published_at`, and `latency_hours`. To inspect the worst and most recent latency per tag:
+`release-state/state/latency.jsonl` records each publication with `upstream_latest_ga_date`, `published_at`, and `latency_hours`. It also records gate rejections and recoveries that change a published digest's status. The latest entry for a digest determines its rollout classification. To inspect the worst and most recent latency per tag:
 
 ```sh
 git show origin/release-state:state/latency.jsonl | jq -s 'map(select(.latency_hours)) | group_by(.tag) | map({tag: .[0].tag, worst: (map(.latency_hours) | max), last: .[-1].latency_hours})'

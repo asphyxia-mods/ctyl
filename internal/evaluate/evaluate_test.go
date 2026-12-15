@@ -257,16 +257,27 @@ func TestVerifyOverride(t *testing.T) {
 	if !r.Promotable {
 		t.Errorf("reviewed verification ignored: %+v", r)
 	}
+}
 
-	p8 := withOverride(t, loadPolicy(t), policy.Override{Kind: policy.OverrideVerify, Advisory: "CVE-2026-999999", Line: 8,
-		Distribution: "wolfi", RuntimeVersion: "1.8.0_514"})
-	p8.Advisories = append(append([]policy.Advisory(nil), p8.Advisories...), policy.Advisory{
+func TestVerifyRequiresExactBuildWithoutRuntimeVersion(t *testing.T) {
+	p := loadPolicy(t)
+	p.Advisories = append(p.Advisories, policy.Advisory{
 		ID: "CVE-2026-999999", Severity: "critical",
-		Lines: map[string]policy.AdvisoryLine{"8": {Status: "affected"}},
+		Lines: map[string]policy.AdvisoryLine{"8": {Status: "affected", AffectedThrough: map[string]string{"wolfi": "8.514-r0"}}},
 	})
-	r8 := Evaluate(p8, Candidate{Line: line(t, p8, 8), Distribution: "wolfi", Release: map[string]string{"JAVA_VERSION": "1.8.0_514"}}, graph(), now)
-	if !r8.Promotable || r8.Status != StatusVerified {
-		t.Errorf("Java 8 verify override using JAVA_VERSION ignored: %+v", r8)
+	for _, tc := range []struct{ pin, version, want string }{
+		{"8.514-r1", "8.514-r1", StatusVerified},
+		{"8.514-r1", "8.514-r0", StatusVulnerable},
+		{"8.514-r1", "", StatusAwaiting},
+		{"", "8.514-r0", StatusVulnerable},
+	} {
+		reviewed := withOverride(t, p, policy.Override{Kind: policy.OverrideVerify, Advisory: "CVE-2026-999999", Line: 8,
+			Distribution: "wolfi", RuntimeVersion: "1.8.0_514", DistVersion: tc.pin})
+		r := Evaluate(reviewed, Candidate{Line: line(t, p, 8), Distribution: "wolfi", DistVersion: tc.version,
+			Release: map[string]string{"JAVA_VERSION": "1.8.0_514"}}, graph(), now)
+		if r.Status != tc.want || r.Promotable != (tc.want == StatusVerified) {
+			t.Errorf("pin %q, package %q: want %s, got %+v", tc.pin, tc.version, tc.want, r)
+		}
 	}
 }
 

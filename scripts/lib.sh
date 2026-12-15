@@ -84,7 +84,7 @@ ensure_ctyl() {
 }
 
 ensure_local_key() {
-  mkdir -p build/packages
+  mkdir -p build/packages || return
   if [[ ! -f build/packages/ctyl-local.rsa ]]; then
     (cd build/packages && melange keygen ctyl-local.rsa >/dev/null 2>&1)
   fi
@@ -92,7 +92,7 @@ ensure_local_key() {
 
 melange_build() {
   local recipe=$1 source_dir=$2 archs=$3
-  ensure_local_key
+  ensure_local_key || return
   # Packages are built unsigned so that nothing in them (or in the image's
   # package database, which records their size) depends on the per-run key.
   # Only the repository index is signed; apko verifies the index signature
@@ -107,11 +107,11 @@ melange_build() {
     --license Apache-2.0 \
     --git-commit "$(revision)" \
     --git-repo-url "${CTYL_SOURCE_URL:-https://github.com/asphyxia-mods/ctyl}" \
-    --runner "${MELANGE_RUNNER:-bubblewrap}"
+    --runner "${MELANGE_RUNNER:-bubblewrap}" || return
   local arch
   for arch in ${archs//,/ }; do
     melange index --arch "$arch" --signing-key build/packages/ctyl-local.rsa \
-      -o "build/packages/$arch/APKINDEX.tar.gz" build/packages/"$arch"/*.apk >/dev/null 2>&1
+      -o "build/packages/$arch/APKINDEX.tar.gz" build/packages/"$arch"/*.apk >/dev/null || return
   done
   # `melange build` does not run the recipe's test block; run it against the
   # freshly built package from the local repository.

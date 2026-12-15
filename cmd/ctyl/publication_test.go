@@ -66,6 +66,35 @@ func publicationRunner(t *testing.T) func(string, ...string) string {
 	}
 }
 
+func TestMelangeBuildStopsOnFailure(t *testing.T) {
+	setupPublicationCheckout(t)
+	const script = `
+export SOURCE_DATE_EPOCH=1
+source scripts/lib.sh
+fail=$1
+exec 3>&1
+melange() {
+  echo "$1" >&3
+  [[ $1 != "$fail" ]]
+}
+if ! melange_build recipe.yaml . x86_64,aarch64; then
+  echo rejected
+fi`
+	run := publicationRunner(t)
+	for fail, want := range map[string]string{
+		"keygen": "keygen rejected",
+		"build":  "keygen build rejected",
+		"index":  "keygen build index rejected",
+		"test":   "keygen build index index test rejected",
+		"none":   "keygen build index index test",
+	} {
+		got := run("bash", "-c", script, "test", fail)
+		if strings.Join(strings.Fields(got), " ") != want {
+			t.Errorf("failure at %s: got %q, want %q", fail, got, want)
+		}
+	}
+}
+
 func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 	dir := setupPublicationCheckout(t)
 	run := publicationRunner(t)
@@ -160,6 +189,32 @@ func TestRetryAfterPromotionBeforeMetadata(t *testing.T) {
 		if strings.Count(latency, liveDigest) != 1 {
 			t.Fatalf("retry %d: expected one latency record for the publication: %s", attempt, latency)
 		}
+	}
+
+	rejection := gate
+	rejection.RunID, rejection.Promotable, rejection.Status = 3, false, evaluate.StatusAwaiting
+	if err := writeJSON("rejected/gates/java_21/wolfi/gate.json", rejection); err != nil {
+		t.Fatal(err)
+	}
+	run("scripts/record-state.sh", "rejected", repo)
+	gate.RunID = 4
+	if err := writeJSON("build/java_21/wolfi/gate.json", gate); err != nil {
+		t.Fatal(err)
+	}
+	run("scripts/metadata.sh", metadata...)
+	run("scripts/record-state.sh", "state", repo, "reverified")
+	run("scripts/record-state.sh", "state", repo, "retry")
+	history := run("git", "show", "release-state:state/latency.jsonl")
+	var statuses []string
+	for line := range strings.Lines(history) {
+		var entry State
+		if err := json.Unmarshal([]byte(line), &entry); err != nil || entry.Digest != liveDigest {
+			t.Fatalf("invalid history entry %q: %v", line, err)
+		}
+		statuses = append(statuses, entry.Status)
+	}
+	if !reflect.DeepEqual(statuses, []string{evaluate.StatusVerified, evaluate.StatusAwaiting, evaluate.StatusVerified}) {
+		t.Fatalf("unexpected status history: %v", statuses)
 	}
 }
 

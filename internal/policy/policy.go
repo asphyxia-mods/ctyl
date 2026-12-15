@@ -132,6 +132,7 @@ type Override struct {
 	RequireCommit  string    `yaml:"require_commit"`
 	Distribution   string    `yaml:"distribution"`
 	RuntimeVersion string    `yaml:"runtime_version"`
+	DistVersion    string    `yaml:"distribution_version"`
 	Reason         string    `yaml:"reason"`
 	Evidence       []string  `yaml:"evidence"`
 	ApprovedBy     string    `yaml:"approved_by"`
@@ -386,6 +387,12 @@ func (p *Policy) validate() error {
 				bad("%s: baseline requires a full 40-hex require_commit", o.File)
 			}
 		case OverrideVerify:
+			if o.Line == 8 && o.DistVersion == "" {
+				bad("%s: Java 8 verify requires distribution_version", o.File)
+			}
+			if o.DistVersion != "" && !versionRE.MatchString(o.DistVersion) {
+				bad("%s: invalid distribution_version %q", o.File, o.DistVersion)
+			}
 			if o.Advisory == "" || o.Distribution == "" || o.RuntimeVersion == "" {
 				bad("%s: verify requires advisory, distribution and runtime_version", o.File)
 			} else {

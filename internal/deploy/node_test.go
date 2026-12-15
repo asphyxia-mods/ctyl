@@ -3,6 +3,7 @@ package deploy
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -69,14 +70,24 @@ func TestNodeSkipsVanishedContainerAndParsesPullNDJSON(t *testing.T) {
 		case "/v1.45/images/img/json":
 			fmt.Fprintf(w, `{"RepoDigests":["%s@%s"]}`, repo, dOld)
 		case "/v1.45/images/create":
-			if r.URL.Query().Get("tag") == dNew {
+			switch r.URL.Query().Get("tag") {
+			case dNew:
 				fmt.Fprintln(w, `{"status":"Pulling from repo","id":"error-tag-not-an-error"}`)
 				fmt.Fprintln(w, `{"status":"Status: Downloaded newer image"}`)
-				return
+			case dOld:
+				fmt.Fprintln(w, `{"errorDetail":{"message":"unauthorized"},"error":"unauthorized"}`)
+			default:
+				progress := `{"status":"Downloading","progress":"` + strings.Repeat("=", 32<<10) + "\"}\n"
+				for n := 0; n < 17<<20; n += len(progress) {
+					io.WriteString(w, progress)
+				}
+				fmt.Fprintln(w, `{"errorDetail":{"message":"late failure"}}`)
 			}
-			fmt.Fprintln(w, `{"errorDetail":{"message":"unauthorized"},"error":"unauthorized"}`)
 		default:
 			if strings.HasSuffix(r.URL.Path, "/tag") {
+				if !strings.Contains(r.URL.Path, "@"+dNew+"/tag") {
+					t.Errorf("tagged failed pull: %s", r.URL)
+				}
 				w.WriteHeader(http.StatusCreated)
 				return
 			}
@@ -98,5 +109,24 @@ func TestNodeSkipsVanishedContainerAndParsesPullNDJSON(t *testing.T) {
 	}
 	if err := n.Pull(repo, "java_21", dOld); err == nil || !strings.Contains(err.Error(), "unauthorized") {
 		t.Fatalf("error pull succeeded: %v", err)
+	}
+	if err := n.Pull(repo, "java_21", "sha256:"+strings.Repeat("c", 64)); err == nil || !strings.Contains(err.Error(), "late failure") {
+		t.Fatalf("missed late pull failure: %v", err)
+	}
+}
+
+func TestPullRejectsInvalidStreams(t *testing.T) {
+	for name, body := range map[string]string{
+		"empty":     "\n",
+		"null":      "null\n",
+		"truncated": `{"error":`,
+		"oversized": `{"status":"` + strings.Repeat("x", 4<<20) + `"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp := &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}
+			if err := checkPullResponse(resp); err == nil {
+				t.Fatal("invalid pull stream accepted")
+			}
+		})
 	}
 }

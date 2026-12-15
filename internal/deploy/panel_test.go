@@ -121,7 +121,8 @@ func TestPanelURLMustBeHTTPS(t *testing.T) {
 
 func TestPanelEdgeCases(t *testing.T) {
 	srv, _ := fakeAPI(t, map[string]string{
-		"GET /api/client?page=1":                      `{"data":[{"attributes":{"identifier":"own","uuid":"own-uuid","name":"mine","docker_image":"ghcr.io/x/ctyl:java_21"}}],"meta":{"pagination":{"total_pages":1}}}`,
+		"GET /api/client?type=owner&page=1":           `{"data":[{"attributes":{"identifier":"own","uuid":"own-uuid","name":"mine","docker_image":"ghcr.io/x/ctyl:java_21"}}],"meta":{"pagination":{"total_pages":2}}}`,
+		"GET /api/client?type=owner&page=2":           `{"data":[{"attributes":{"identifier":"second"}}],"meta":{"pagination":{"total_pages":2}}}`,
 		"POST /api/client/servers/own/backups":        `{"attributes":{}}`,
 		"GET /api/client/servers?page=1&per_page=100": `{"servers":{"total":1,"per_page":0,"data":[{"uuid":"u1","name":"s1","image":"ghcr.io/x/ctyl:java_21"}]}}`,
 	})
@@ -131,7 +132,7 @@ func TestPanelEdgeCases(t *testing.T) {
 	}
 	p.OwnServersOnly = true
 	servers, err := p.Servers()
-	if err != nil || len(servers) != 1 || servers[0].ID != "own" {
+	if err != nil || len(servers) != 2 || servers[0].ID != "own" || servers[1].ID != "second" {
 		t.Fatalf("OwnServersOnly: %v %+v", err, servers)
 	}
 	if err := p.Backup("own", "pre", time.Second); err == nil || !strings.Contains(err.Error(), "UUID") {

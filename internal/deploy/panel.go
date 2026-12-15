@@ -102,6 +102,10 @@ func NewPterodactyl(base, token string) (*Pterodactyl, error) {
 func (p *Pterodactyl) Name() string { return "pterodactyl" }
 
 func (p *Pterodactyl) Servers() ([]Server, error) {
+	scope := "admin-all"
+	if p.OwnServersOnly {
+		scope = "owner"
+	}
 	var out []Server
 	for page := 1; ; page++ {
 		var resp struct {
@@ -119,10 +123,7 @@ func (p *Pterodactyl) Servers() ([]Server, error) {
 				} `json:"pagination"`
 			} `json:"meta"`
 		}
-		endpoint := fmt.Sprintf("/api/client?type=admin-all&page=%d", page)
-		if p.OwnServersOnly {
-			endpoint = fmt.Sprintf("/api/client?page=%d", page)
-		}
+		endpoint := fmt.Sprintf("/api/client?type=%s&page=%d", scope, page)
 		if err := p.c.do(http.MethodGet, endpoint, nil, &resp); err != nil {
 			return nil, err
 		}

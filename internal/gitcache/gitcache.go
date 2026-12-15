@@ -42,11 +42,19 @@ func (c *Cache) repoDir(url string) string {
 	return filepath.Join(c.Dir, strings.TrimSuffix(filepath.Base(url), ".git")+"-"+hex.EncodeToString(sum[:6])+".git")
 }
 
+func CommandContext(ctx context.Context, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.WaitDelay = time.Second
+	configureProcessGroup(cmd)
+	return cmd
+}
+
 func (c *Cache) git(dir string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_NOSYSTEM=1")
+	cmd := CommandContext(ctx, append([]string{"-C", dir}, args...)...)
+	cmd.Env = append(cmd.Env, "GIT_CONFIG_NOSYSTEM=1")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

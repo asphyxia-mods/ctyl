@@ -8,6 +8,8 @@ Overrides are reviewed, time-limited exceptions to the automated security gate, 
 
 Every override needs `evidence` (URLs a reviewer can verify), `approved_by`, and an `expires` date. Once an override expires, the gate ignores it and flags it in the report.
 
+For `verify`, copy `runtime_version` and `distribution_version` from the reviewed build's gate report. The distribution version is required for Java 8 and whenever the JDK omits `JAVA_RUNTIME_VERSION`. For example, a Wolfi build with `runtime_version: "1.8.0_514"` and `distribution_version: "8.514-r1"` needs a separate review from `8.514-r0`.
+
 ```yaml
 # overrides/2026-11-17-java4shell-baseline.yaml
 kind: baseline            # baseline | verify | accept-mitigated

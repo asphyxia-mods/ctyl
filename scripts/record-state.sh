@@ -28,6 +28,14 @@ else
   parent=()
 fi
 mkdir -p "$work/state"
+append_history() {
+  local record=$1 previous_digest=$2 previous_status=$3 entry_reason=$4
+  jq -c --arg digest "$previous_digest" --arg status "$previous_status" --arg reason "$entry_reason" '
+      select((.digest // "") != "" and (.digest != $digest or .status != $status)) |
+      {tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
+      upstream_latest_ga_date, published_at, latency_hours, reason: $reason}' "$record" >> "$work/state/latency.jsonl"
+}
+
 shopt -s nullglob
 for f in "$new"/java_*.json; do
   tag=$(basename "$f" .json)
@@ -39,15 +47,13 @@ for f in "$new"/java_*.json; do
     4) log "$tag: keeping the recorded state"; continue ;;
     *) exit "$rc" ;;
   esac
-  previous_digest=""
+  previous_digest="" previous_status=""
   if [[ -f $current ]]; then
     previous_digest=$(jq -r '.digest // empty' "$current")
+    previous_status=$(jq -r '.status // empty' "$current")
   fi
   cp "$f" "$current"
-  jq -c --arg previous "$previous_digest" --arg reason "$reason" '
-      select(.digest != $previous) |
-      {tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
-      upstream_latest_ga_date, published_at, latency_hours, reason: $reason}' "$f" >> "$work/state/latency.jsonl"
+  append_history "$current" "$previous_digest" "$previous_status" "$reason"
 done
 # GitLab keeps the build directory name. GitHub uses the artifact name.
 for gates in "$new"/gates/{java_*,gate-java_*}; do
@@ -55,16 +61,13 @@ for gates in "$new"/gates/{java_*,gate-java_*}; do
   tag=${tag#gate-}
   [[ $tag =~ ^java_[0-9]+$ && ! -f $new/$tag.json ]] || continue
   current="$work/state/$tag.json"
-  digest=""
+  digest="" previous_status=""
   if [[ -f $current ]]; then
     digest=$(jq -r '.digest // empty' "$current")
+    previous_status=$(jq -r '.status // empty' "$current")
   fi
   # Selection can precede a failed test or publication. Prefer the rejection
   # of the published digest, falling back only when every candidate failed.
-  previous_status=""
-  if [[ -f $current ]]; then
-    previous_status=$(jq -r '.status // empty' "$current")
-  fi
   gate=""
   best_rank=-1
   for report in "$gates"/*/gate.json; do
@@ -93,12 +96,7 @@ for gates in "$new"/gates/{java_*,gate-java_*}; do
   rc=0
   ctyl mark --report "$gate" --state "$current" || rc=$?
   case $rc in
-    0)
-      jq -c --arg previous_status "$previous_status" --arg reason "${reason:-gate rejection}" '
-          select((.digest // "") != "" and .status != $previous_status) |
-          {tag, digest, status, promoted, distribution, runtime_version, upstream_latest_ga,
-          upstream_latest_ga_date, published_at, latency_hours, reason: $reason}' "$current" >> "$work/state/latency.jsonl"
-      ;;
+    0) append_history "$current" "$digest" "$previous_status" "${reason:-gate rejection}" ;;
     4) log "$tag: keeping the recorded state" ;;
     *) exit "$rc" ;;
   esac

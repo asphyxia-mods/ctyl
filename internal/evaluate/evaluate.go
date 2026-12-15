@@ -179,6 +179,18 @@ type sourceInfo struct {
 	dirty        bool
 }
 
+func (c Candidate) matchesVerifiedBuild(o policy.Override) bool {
+	if o.Line != c.Line.Major || o.Distribution != c.Distribution {
+		return false
+	}
+	runtimeVersion := c.Release["JAVA_RUNTIME_VERSION"]
+	if (c.Line.Major == 8 || runtimeVersion == "") && o.DistVersion == "" {
+		return false
+	}
+	return o.RuntimeVersion != "" && o.RuntimeVersion == firstNonEmpty(runtimeVersion, c.Release["JAVA_VERSION"]) &&
+		(o.DistVersion == "" || o.DistVersion == c.DistVersion)
+}
+
 func evaluateAdvisory(p *policy.Policy, a policy.Advisory, al policy.AdvisoryLine, c Candidate, src sourceInfo, anc Ancestry, now time.Time) Finding {
 	f := Finding{Advisory: a.Name(), Severity: a.Severity}
 	if al.Status == "not-affected" {
@@ -187,10 +199,8 @@ func evaluateAdvisory(p *policy.Policy, a policy.Advisory, al policy.AdvisoryLin
 		return f
 	}
 
-	runtimeVersion := firstNonEmpty(c.Release["JAVA_RUNTIME_VERSION"], c.Release["JAVA_VERSION"])
 	for _, o := range p.Overrides {
-		if o.Kind == policy.OverrideVerify && o.Advisory == a.ID && o.Line == c.Line.Major && o.Active(now) &&
-			o.Distribution == c.Distribution && o.RuntimeVersion == runtimeVersion {
+		if o.Kind == policy.OverrideVerify && o.Advisory == a.ID && o.Active(now) && c.matchesVerifiedBuild(o) {
 			f.Status = FindingFixed
 			f.Evidence = append([]string{fmt.Sprintf("manual verification %s approved by %s: %s", o.File, o.ApprovedBy, o.Reason)}, o.Evidence...)
 			return f

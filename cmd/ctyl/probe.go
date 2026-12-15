@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -18,6 +17,7 @@ import (
 
 	"ctyl/internal/apkindex"
 	"ctyl/internal/evaluate"
+	"ctyl/internal/gitcache"
 	"ctyl/internal/policy"
 	"ctyl/internal/vendor"
 )
@@ -352,8 +352,7 @@ func publishedVersions(arch string, old, cur map[string][]string) []string {
 func lsRemoteTags(repo string) (map[string]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "ls-remote", "--tags", "--refs", repo)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd := gitcache.CommandContext(ctx, "ls-remote", "--tags", "--refs", repo)
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-remote %s: %w", repo, err)

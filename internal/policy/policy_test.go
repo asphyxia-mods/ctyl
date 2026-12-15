@@ -53,6 +53,37 @@ func TestInvalidPoliciesRejected(t *testing.T) {
 	}
 }
 
+func TestJava8VerificationRequiresDistributionVersion(t *testing.T) {
+	dir := copyPolicy(t)
+	override := `kind: verify
+advisory: CVE-2026-114938
+line: 8
+distribution: wolfi
+runtime_version: "1.8.0_514"
+reason: reviewed backport
+approved_by: reviewer
+evidence: [https://example.invalid]
+expires: 2030-01-01
+`
+	for _, version := range []string{"", "8.514-*", "8.514-r1"} {
+		body := override
+		if version != "" {
+			body += "distribution_version: " + version + "\n"
+		}
+		if err := os.WriteFile(filepath.Join(dir, "overrides", "java8.yaml"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		p, err := Load(dir)
+		if version == "8.514-r1" {
+			if err != nil || len(p.Overrides) != 1 || p.Overrides[0].DistVersion != version {
+				t.Fatalf("loading exact version: %v", err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), "distribution_version") {
+			t.Errorf("distribution_version %q: %v", version, err)
+		}
+	}
+}
+
 func TestPolicyDigestChangesWithAdvisories(t *testing.T) {
 	dir := copyPolicy(t)
 	before, _ := Load(dir)

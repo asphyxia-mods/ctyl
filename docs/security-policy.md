@@ -22,7 +22,7 @@ Before moving a floating tag, promotion checks the candidate against the latest 
 
 Version strings alone aren't enough because vendors use different numbering schemes and backport fixes independently. For each advisory affecting a Java line, the gate checks evidence in this order:
 
-1. **Manual verification override (`kind: verify`):** A reviewed override matching the exact distribution and `JAVA_RUNTIME_VERSION`.
+1. **Manual verification override (`kind: verify`):** A reviewed override must match the distribution and `JAVA_RUNTIME_VERSION` (or `JAVA_VERSION` if absent). Java 8 and any build without `JAVA_RUNTIME_VERSION` also require an exact `distribution_version` match, including the Wolfi package revision for Wolfi builds.
 2. **Git commit ancestry:** The JDK's `release` file records the commit it was built from (for example, `SOURCE=".:git:10ebaa9a96d1+"`). The gate fetches treeless clones of the distribution's source repo and runs `git merge-base --is-ancestor` to verify that every fix commit listed in the advisory is included.
    * Present: marked **fixed**. A trailing `+` indicates downstream patches on top of that commit, which gets noted in the report.
    * Missing in the fix commit's own upstream repo: confirmed **vulnerable**.

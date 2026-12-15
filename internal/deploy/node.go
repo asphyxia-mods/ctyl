@@ -146,16 +146,10 @@ func (n *Node) Pull(repo, tag, digest string) error {
 	if err != nil {
 		return err
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	err = checkPullResponse(resp)
 	resp.Body.Close()
 	if err != nil {
 		return fmt.Errorf("pull %s@%s: %w", repo, digest, err)
-	}
-	if resp.StatusCode != 200 {
-		return fmt.Errorf("pull %s@%s: %s %s", repo, digest, resp.Status, lastLine(body))
-	}
-	if pullErr := parsePullStreamError(body); pullErr != "" {
-		return fmt.Errorf("pull %s@%s: %s", repo, digest, pullErr)
 	}
 	q = url.Values{"repo": {repo}, "tag": {tag}}
 	req, _ = http.NewRequest(http.MethodPost, "http://docker/v1.45/images/"+url.PathEscape(repo+"@"+digest)+"/tag?"+q.Encode(), nil)
@@ -185,13 +179,24 @@ func (n *Node) ContainerDigest(uuid, repo string) (string, error) {
 	return "", fmt.Errorf("no running container for server %s on this node", uuid)
 }
 
-func parsePullStreamError(body []byte) string {
-	sc := bufio.NewScanner(bytes.NewReader(body))
+func checkPullResponse(resp *http.Response) error {
+	if resp.StatusCode != http.StatusOK {
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		if err != nil {
+			return fmt.Errorf("%s: %w", resp.Status, err)
+		}
+		return fmt.Errorf("%s: %s", resp.Status, bytes.TrimSpace(body))
+	}
+	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	seenEvent := false
 	for sc.Scan() {
 		line := bytes.TrimSpace(sc.Bytes())
 		if len(line) == 0 {
 			continue
+		}
+		if line[0] != '{' {
+			return errors.New("expected a Docker pull event object")
 		}
 		var event struct {
 			Error       string `json:"error"`
@@ -199,20 +204,22 @@ func parsePullStreamError(body []byte) string {
 				Message string `json:"message"`
 			} `json:"errorDetail"`
 		}
-		if json.Unmarshal(line, &event) != nil {
-			continue
+		if err := json.Unmarshal(line, &event); err != nil {
+			return fmt.Errorf("invalid Docker pull event: %w", err)
 		}
 		if event.Error != "" {
-			return event.Error
+			return errors.New(event.Error)
 		}
 		if event.ErrorDetail.Message != "" {
-			return event.ErrorDetail.Message
+			return errors.New(event.ErrorDetail.Message)
 		}
+		seenEvent = true
 	}
-	return ""
-}
-
-func lastLine(b []byte) string {
-	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
-	return lines[len(lines)-1]
+	if err := sc.Err(); err != nil {
+		return fmt.Errorf("reading Docker pull stream: %w", err)
+	}
+	if !seenEvent {
+		return errors.New("empty Docker pull stream")
+	}
+	return nil
 }
