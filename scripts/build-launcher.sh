@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the ctyl-launch apk for the requested architectures with melange.
-# Usage: scripts/build-launcher.sh [x86_64,aarch64]
+# Usage: scripts/build-launcher.sh [x86_64,aarch64] [tested-package-dir]
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 archs=${1:-x86_64,aarch64}
 stamp=build/packages/ctyl-launch.inputs
@@ -10,7 +10,7 @@ missing=0
 for a in ${archs//,/ }; do
   compgen -G "build/packages/$a/ctyl-launch-*.apk" >/dev/null || missing=1
 done
-if [[ $missing == 0 && -f $stamp && $(cat "$stamp") == "$sources $archs" ]]; then
+if [[ -z ${2:-} && $missing == 0 && -f $stamp && $(cat "$stamp") == "$sources $archs" ]]; then
   log "launcher packages up to date ($archs)"
   exit 0
 fi
@@ -26,6 +26,6 @@ for arch in ${archs//,/ }; do
   for f in "${files[@]}"; do
     mkdir -p "$src/$(dirname "$f")" && cp "$f" "$src/$f"
   done
-  melange_build melange/ctyl-launch.yaml "$src" "$arch"
+  melange_build melange/ctyl-launch.yaml "$src" "$arch" "${2:+$2/$arch/launcher.apk}"
 done
 echo "$sources $archs" > "$stamp"

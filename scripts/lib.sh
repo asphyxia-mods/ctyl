@@ -92,12 +92,18 @@ ensure_local_key() {
 
 melange_build() {
   local recipe=$1 source_dir=$2 archs=$3
+  local pins=()
+  if [[ -n ${4:-} ]]; then
+    local packages
+    packages=$(ctyl melange-pins "$4") || return
+    pins=(--package-append "$packages")
+  fi
   ensure_local_key || return
   # Packages are built unsigned so that nothing in them (or in the image's
   # package database, which records their size) depends on the per-run key.
   # Only the repository index is signed; apko verifies the index signature
   # and each package's checksum against the index.
-  melange build "$recipe" \
+  melange build "$recipe" "${pins[@]}" \
     --source-dir "$source_dir" \
     --arch "$archs" \
     --out-dir build/packages \

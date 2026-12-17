@@ -276,3 +276,25 @@ func TestRecordRejectionOfLiveDigest(t *testing.T) {
 		})
 	}
 }
+
+func TestMelangeRebuildPinsOnlyBuildEnvironment(t *testing.T) {
+	setupPublicationCheckout(t)
+	const script = `
+export SOURCE_DATE_EPOCH=1
+source scripts/lib.sh
+ctyl() {
+  [[ $1 == melange-pins && $2 == tested.apk ]] || return 1
+  echo 'busybox=1.38.0-r4,glibc-2.44=2.44-r36'
+}
+melange() {
+  case $1 in
+    build) [[ $3 == --package-append && $4 == busybox=1.38.0-r4,glibc-2.44=2.44-r36 ]] ;;
+    *) [[ $* != *--package-append* ]] ;;
+  esac
+}
+melange_build recipe.yaml . x86_64 tested.apk
+if melange_build recipe.yaml . x86_64 missing.apk; then
+  exit 1
+fi`
+	publicationRunner(t)("bash", "-c", script)
+}

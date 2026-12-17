@@ -25,6 +25,7 @@ var commands = []command{
 	{"vendor-fetch", "download and verify a vendor JDK and render its melange recipe", cmdVendorFetch},
 	{"hygiene", "statically check an image tarball for attack-surface regressions", cmdHygiene},
 	{"gate", "evaluate an image tarball against the security policy", cmdGate},
+	{"melange-pins", "print exact build dependencies recorded in a tested APK", cmdMelangePins},
 	{"inputs-digest", "compute the content-input digest of a build", cmdInputsDigest},
 	{"metadata", "produce build metadata and OCI annotations for a gated image", cmdMetadata},
 	{"mark", "record a gate rejection in a line's published state", cmdMark},
