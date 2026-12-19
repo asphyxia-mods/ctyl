@@ -67,12 +67,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: tests/security/regression.sh
 
-  pipeline:
+  validate:
     needs: unit
-    uses: ./.github/workflows/pipeline.yml
+    uses: ./.github/workflows/validate.yml
     with:
       lines: ${{ needs.unit.outputs.lines }}
-      publish: false
-      reason: ci
     permissions:
       contents: read
