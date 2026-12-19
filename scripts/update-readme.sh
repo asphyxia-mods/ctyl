@@ -5,9 +5,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 image=${1:?image repository}
 work=$(mktemp -d)
-# shellcheck disable=SC2317  # invoked via trap
-cleanup() { rm -rf "$work"; git -C "$repo_root" worktree prune 2>/dev/null || true; }
-trap cleanup EXIT
+trap 'rm -rf "$work"; git -C "$repo_root" worktree prune 2>/dev/null || true' EXIT
 
 git fetch -q origin release-state
 git worktree add -q --detach "$work/state" FETCH_HEAD
