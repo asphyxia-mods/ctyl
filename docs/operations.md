@@ -76,7 +76,9 @@ Once a line passes its `security_support_until` date, the pipeline stops buildin
 
 ## Updating the build toolchain
 
-The dedicated Wolfi image in `ci/tools/image` contains Go, apko, Melange, Cosign, Grype and actionlint. The planner runs inside it. Other jobs copy the native tools to `.tools/` so Docker, Bubblewrap, QEMU and signing run on the GitHub host. The 15-minute probe keeps its smaller Go-only cache.
+The dedicated Wolfi image in `ci/tools/image` contains Go, apko, Melange, Cosign, Grype and actionlint. The planner runs inside it. Other jobs extract the native tools to `.tools/` so Docker, Bubblewrap, QEMU and signing run on the GitHub host. The 15-minute probe keeps its smaller Go-only cache.
+
+The **cache-tools** workflow primes the x64 and Arm64 Actions caches on `main` when the pin or setup changes. Each cache holds the raw image index, platform manifest and the last two compressed layers of the Dockerfile (installer files and tool binaries). Keep these layers last when editing the recipe. Each job verifies the digest chain from `ci/tools/image` before extracting anything. A missing or corrupt entry triggers a fresh fetch from GHCR. To replace a corrupt Actions cache, delete its `wolfi-tools-v1-` entry and run **cache-tools** on `main`.
 
 Run a tool locally from the pinned image with `ci/tools/run.sh apko version`. The wrapper mounts the checkout read-write and runs as the calling user. For a local rebuild, use `docker build -f ci/tools/Dockerfile -t ctyl-tools .`.
 

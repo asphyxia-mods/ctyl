@@ -222,7 +222,7 @@ make image-test LINE=21           # run container runtime probes
 | `scripts/` | Build, publish, attest, promote, and state-recording scripts |
 | `tests/` | Image probes, Minecraft server tests, security regression, and Docker harness |
 | `ci/tools/` | [Wolfi CI toolchain](docs/operations.md#updating-the-build-toolchain) and multi-architecture digest pin |
-| `.github/` | GitHub Actions workflows (`probe`, `watch`, `validate`, `pipeline`, `ci`, `ci-tools`) |
+| `.github/` | GitHub Actions workflows (`probe`, `watch`, `validate`, `pipeline`, `ci`, `ci-tools`, `cache-tools`) |
 
 ## License
 

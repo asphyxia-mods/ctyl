@@ -7,12 +7,15 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install tools from Wolfi
+    - name: Cache pinned Wolfi tool layers
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/ci-tools
+        key: wolfi-tools-v1-${{ runner.arch }}-${{ hashFiles('ci/tools/image') }}
+    - name: Verify and install native tools
       shell: bash -eo pipefail {0}
       run: |
-        mkdir -p .tools
-        ci/tools/run.sh cp -R /opt/ctyl/bin /opt/ctyl/go .tools/
-        .tools/bin/go build -trimpath -o .tools/bin/ctyl ./cmd/ctyl
+        ci/tools/install.sh
         echo "$GITHUB_WORKSPACE/.tools/bin" >> "$GITHUB_PATH"
     - name: Allow bubblewrap sandboxes
       if: inputs.melange == 'true'
