@@ -76,7 +76,15 @@ Once a line passes its `security_support_until` date, the pipeline stops buildin
 
 ## Updating the build toolchain
 
+The dedicated Wolfi image in `ci/tools/image` contains Go, apko, Melange, Cosign, Grype and actionlint. The planner runs inside it. Other jobs copy the native tools to `.tools/` so Docker, Bubblewrap, QEMU and signing run on the GitHub host. The 15-minute probe keeps its smaller Go-only cache.
+
+Run a tool locally from the pinned image with `ci/tools/run.sh apko version`. The wrapper mounts the checkout read-write and runs as the calling user. For a local rebuild, use `docker build -f ci/tools/Dockerfile -t ctyl-tools .`.
+
 When bumping a tool in `scripts/tool-versions.env`, update its version and all of its SHA-256 checksums together. Prefer releases that have been out for at least 7 days. If updating GitHub Actions workflows, pin actions by full commit SHA with the version tag in a comment.
+
+The **ci-tools** workflow runs on changes to the image recipe, installer, version pins or workflow on `main`. Run it manually to refresh Wolfi packages. Each platform gets a native smoke test before publication. The workflow signs the combined index and verifies build provenance. It publishes to `ghcr.io/<owner>/<repo>:ci-tools-<run-id>` without moving any Java tag.
+
+Review the verified digest in the job summary and commit the full `ghcr.io/<owner>/<repo>@sha256:…` reference in `ci/tools/image`. Until the pin matches the installer and version file, the wrapper rejects the stale tools. Keep the referenced image in GHCR. To roll back, restore the matching pin, installer and version file together.
 
 ## Local development
 

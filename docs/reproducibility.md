@@ -61,4 +61,14 @@ During local testing against `localhost:5000` with key-based signing, we confirm
 
 ## Build toolchain provenance
 
-Go, `apko`, `melange`, `cosign`, and `grype` are pinned by exact version and SHA-256 in `scripts/tool-versions.env`, and `scripts/install-tools.sh` aborts on any checksum mismatch. GitHub Actions workflows pin actions by full commit SHA.
+Go, `apko`, `melange`, `cosign`, `grype`, and `actionlint` are pinned by exact version and SHA-256 in `scripts/tool-versions.env`, and `scripts/install-tools.sh` aborts on any checksum mismatch. GitHub Actions workflows pin actions by full commit SHA.
+
+The [CI tools image](operations.md#updating-the-build-toolchain) pins its Wolfi base by digest. Additional Wolfi utilities are resolved at image build time, so a refresh can change the index. CI consumes the reviewed index digest for both architectures. Verify that digest with the tools workflow identity.
+
+```sh
+image=$(cat ci/tools/image)
+cosign verify "$image" \
+  --certificate-identity https://github.com/asphyxia-mods/ctyl/.github/workflows/ci-tools.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify "oci://$image" --repo asphyxia-mods/ctyl
+```

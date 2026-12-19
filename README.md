@@ -221,7 +221,8 @@ make image-test LINE=21           # run container runtime probes
 | `keys/` | Pinned Wolfi, Corretto, and Adoptium signing keys |
 | `scripts/` | Build, publish, attest, promote, and state-recording scripts |
 | `tests/` | Image probes, Minecraft server tests, security regression, and Docker harness |
-| `.github/` | GitHub Actions workflows (`probe`, `watch`, `validate`, `pipeline`, `ci`) |
+| `ci/tools/` | [Wolfi CI toolchain](docs/operations.md#updating-the-build-toolchain) and multi-architecture digest pin |
+| `.github/` | GitHub Actions workflows (`probe`, `watch`, `validate`, `pipeline`, `ci`, `ci-tools`) |
 
 ## License
 

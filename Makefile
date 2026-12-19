@@ -14,7 +14,7 @@ test:
 	test -z "$$(gofmt -l cmd internal tests)"
 	go vet ./...
 	CTYL_MC_TESTS=0 go test -count=1 ./internal/... ./cmd/... ./tests/minecraft/
-	shellcheck -x scripts/*.sh tests/security/*.sh
+	shellcheck -x scripts/*.sh ci/tools/*.sh tests/security/*.sh
 
 fuzz:
 	go test -run XXX -fuzz FuzzParse -fuzztime 120s ./internal/startup/

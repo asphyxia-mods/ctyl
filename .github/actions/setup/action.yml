@@ -1,5 +1,5 @@
 name: Set up ctyl toolchain
-description: Installs the pinned, checksum-verified toolchain from scripts/tool-versions.env.
+description: Installs the toolchain from the pinned Wolfi CI image.
 inputs:
   melange:
     description: Prepare the host for melange builds (user namespaces, qemu)
@@ -7,15 +7,11 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Restore tool downloads
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: .tools/dl
-        key: tools-${{ runner.arch }}-${{ hashFiles('scripts/tool-versions.env') }}
-    - name: Install tools
+    - name: Install tools from Wolfi
       shell: bash -eo pipefail {0}
       run: |
-        scripts/install-tools.sh
+        mkdir -p .tools
+        ci/tools/run.sh cp -R /opt/ctyl/bin /opt/ctyl/go .tools/
         .tools/bin/go build -trimpath -o .tools/bin/ctyl ./cmd/ctyl
         echo "$GITHUB_WORKSPACE/.tools/bin" >> "$GITHUB_PATH"
     - name: Allow bubblewrap sandboxes

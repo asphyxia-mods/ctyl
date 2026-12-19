@@ -43,7 +43,7 @@ jobs:
         run: go test -run XXX -fuzz FuzzParse -fuzztime 90s ./internal/startup/
       - name: Shell scripts and workflows
         run: |
-          shellcheck -x scripts/*.sh tests/security/*.sh
+          shellcheck -x scripts/*.sh ci/tools/*.sh tests/security/*.sh
           actionlint
       - name: Policy validation and supported lines
         id: lines

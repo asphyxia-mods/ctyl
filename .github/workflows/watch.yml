@@ -20,6 +20,8 @@ on:
       - .github/workflows/validate.yml
       - .github/workflows/watch.yml
       - .github/actions/setup/**
+      - ci/tools/image
+      - ci/tools/run.sh
   workflow_dispatch:
     inputs:
       lines:
@@ -70,7 +72,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
       - name: Restore commit-graph cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -87,7 +88,7 @@ jobs:
           REASON: ${{ inputs.reason || github.event_name }}
           REGISTRY_REPO: ghcr.io/${{ github.repository }}
         run: |
-          scripts/plan.sh "$REGISTRY_REPO" "$LINES" "$FORCE" > plan.json
+          ci/tools/run.sh scripts/plan.sh "$REGISTRY_REPO" "$LINES" "$FORCE" > plan.json
           cat plan.json
           {
             echo "lines=$(jq -c --argjson p "$PREFER" '[.build[] | {major, minimum_runtime, prefer_fresh: (.prefer_fresh or $p)}]' plan.json)"
