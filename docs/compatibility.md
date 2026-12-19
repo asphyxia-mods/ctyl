@@ -23,7 +23,7 @@ These patterns come from surveying all Java eggs in `pelican-eggs/minecraft` and
 
 Each Minecraft CI job requires successful server results for the image it loaded. A Docker inspection error, missing selected image, or empty result file fails the job. Unfiltered local runs can skip missing images when no results file is requested.
 
-Tested on 2026-11-18 (`amd64`, 4 vCPU, 15 GB RAM, run one server at a time). The first boot used Pterodactyl Wings container settings and the restarts used Calagopus settings:
+Tested on 2026-11-18 (`amd64`, 4 vCPU, 15 GB RAM, run one server at a time), with the Java 25 and 27 (`26.4`) rows re-run on 2026-12-19 (`amd64`, 4 vCPU, 11 GB RAM). The first boot used Pterodactyl Wings container settings and the restarts used Calagopus settings:
 
 * **Boot 1:** Starts the server, waits for the ready marker (`)! For help, type `), sends `say`, `list`, and `tick query` over stdin, and stops with `stop`. Checks for exit code 0, a save log line, `world/level.dat`, a single running process, and only port 25565 listening.
 * **Boot 2:** Restarts on the same world directory, adds a scoreboard objective, stops the container with `SIGTERM`, and verifies the objective was saved to disk.
@@ -39,11 +39,11 @@ Tested on 2026-11-18 (`amd64`, 4 vCPU, 15 GB RAM, run one server at a time). The
 | 21 | Paper 1.21.11 + `--add-modules=jdk.incubator.vector` | 21.2 | 8.8 | 1303 | 0.2 ms | Yes | Yes |
 | 21 | Fabric 1.21.11 + Fabric API, Lithium, spark | 20.0 | 9.0 | 731 | 0.2 ms | No | Yes |
 | 21 | NeoForge 21.1.267 (1.21.1), `@unix_args.txt` | 15.5 | 10.9 | 745 | 0.3 ms | No | Yes |
-| 25 | Vanilla 26.3 | 9.0 | 6.6 | 624 | 0.2 ms | Yes | Yes |
-| 25 | Paper 26.3 | 14.9 | 7.9 | 993 | 0.2 ms | Yes | Yes |
-| 25 | Fabric 26.3 + Fabric API | 14.2 | 10.1 | 694 | 0.2 ms | Yes | Yes |
-| 27 | Vanilla 26.3 | 9.9 | 7.0 | 1399 | 0.1 ms | Yes | Yes |
-| 27 | Paper 26.3 | 15.8 | 8.2 | 1325 | 0.2 ms | Yes | Yes |
+| 25 | Vanilla 26.4 | 10.9 | 6.9 | 659 | 0.2 ms | Yes | Yes |
+| 25 | Paper 26.4 | 15.6 | 8.6 | 905 | 0.2 ms | Yes | Yes |
+| 25 | Fabric 26.4 + Fabric API | 14.0 | 9.3 | 668 | 0.2 ms | Yes | Yes |
+| 27 | Vanilla 26.4 | 9.5 | 7.1 | 1438 | 0.2 ms | Yes | Yes |
+| 27 | Paper 26.4 | 15.2 | 8.2 | 1506 | 0.2 ms | Yes | Yes |
 
 Proxies are tested separately in `TestVelocityGeyser`, which runs Velocity 4.3.1 with the latest Geyser on Java 25 and 27 under Calagopus settings and fails if Geyser's NetherNet can't load its native WebRTC library. It passed on 2026-11-18 (`amd64`).
 

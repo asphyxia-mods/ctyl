@@ -175,8 +175,8 @@ Every release runs the test suite on GitHub-hosted runners with native `amd64` a
   * **Java 11:** vanilla 1.16.5
   * **Java 17:** Paper 1.20.4, Forge 1.20.1
   * **Java 21:** Paper 1.21.11, Fabric 1.21.11 (+ Fabric API, Lithium, spark), NeoForge 21.1.267
-  * **Java 25:** vanilla, Paper, Fabric 26.3
-  * **Java 27:** vanilla, Paper 26.3
+  * **Java 25:** vanilla, Paper, Fabric 26.4
+  * **Java 27:** vanilla, Paper 26.4
   * (`arm64` runs the vanilla and Paper subset.)
 * **Security-gate regression (`tests/security/regression.sh`):** Uses real packages to confirm that Wolfi's pre-Java4Shell-fix `openjdk-17 17.0.21.0.3-r1` gets rejected, and that verified Corretto `17.0.21.1.2` is picked up when Wolfi is behind.
 

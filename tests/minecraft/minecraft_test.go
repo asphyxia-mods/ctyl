@@ -157,11 +157,11 @@ var servers = []serverCase{
 		setup: fabric("1.21.11", "fabric-api", "lithium", "spark"), tickQuery: true},
 	{name: "neoforge-21.1.267", line: 21, startup: neoStartup, memory: 3072,
 		setup: installed("neoforge", "21.1.267", 21, linkUnixArgs("libraries/net/neoforged/neoforge")), tickQuery: true},
-	{name: "vanilla-26.3", line: 25, startup: paperStartup, memory: 2048, setup: vanilla("26.3"), tickQuery: true},
-	{name: "paper-26.3", line: 25, startup: paperStartup, memory: 2048, setup: paper("26.3"), tickQuery: true},
-	{name: "fabric-26.3-mods", line: 25, startup: legacyStartup, memory: 2048, setup: fabric("26.3", "fabric-api"), tickQuery: true},
-	{name: "vanilla-26.3", line: 27, startup: paperStartup, memory: 2048, setup: vanilla("26.3"), tickQuery: true},
-	{name: "paper-26.3", line: 27, startup: paperStartup, memory: 2048, setup: paper("26.3"), tickQuery: true},
+	{name: "vanilla-26.4", line: 25, startup: paperStartup, memory: 2048, setup: vanilla("26.4"), tickQuery: true},
+	{name: "paper-26.4", line: 25, startup: paperStartup, memory: 2048, setup: paper("26.4"), tickQuery: true},
+	{name: "fabric-26.4-mods", line: 25, startup: legacyStartup, memory: 2048, setup: fabric("26.4", "fabric-api"), tickQuery: true},
+	{name: "vanilla-26.4", line: 27, startup: paperStartup, memory: 2048, setup: vanilla("26.4"), tickQuery: true},
+	{name: "paper-26.4", line: 27, startup: paperStartup, memory: 2048, setup: paper("26.4"), tickQuery: true},
 }
 
 type suite struct {
