@@ -1,8 +1,35 @@
 | tag | status | java | distribution | digest | upstream GA | published |
 |---|---|---|---|---|---|---|
-| `java_8` | verified | 1.8.0_514 | wolfi 8.514-r0 | `sha256:0547448c2bae` | jdk8u514-ga | 2026-11-28T23:02:34Z |
-| `java_11` | verified | 11.0.33.1+0-wolfi-r0 | wolfi 11.0.33.1-r0 | `sha256:8c0d7b2a7045` | jdk-11.0.33.1-ga | 2026-11-28T23:04:05Z |
-| `java_17` | verified | 17.0.21.1+0-wolfi-r1 | wolfi 17.0.21.1-r1 | `sha256:93657a780bb6` | jdk-17.0.21.1-ga | 2026-11-28T23:03:32Z |
-| `java_21` | verified | 21.0.13.1+-wolfi-r1 | wolfi 21.0.13.1-r1 | `sha256:7d2e8ac2465c` | jdk-21.0.13.1-ga | 2026-11-28T23:03:54Z |
-| `java_25` | verified | 25.0.5.1+-wolfi-r2 | wolfi 25.0.5.1-r2 | `sha256:b615a40928fb` | jdk-25.0.5.1-ga | 2026-11-28T23:04:35Z |
-| `java_27` | verified | 27.0.1.1+-wolfi-r2 | wolfi 27.0.1.1-r2 | `sha256:b97ebda596ca` | jdk-27.0.1.1-ga | 2026-11-28T23:03:46Z |
+| `java_8` | verified | 1.8.0_514 | wolfi 8.514-r1 | `sha256:dc1e95a30879` | jdk8u514-ga | 2026-12-19T21:44:38Z |
+| `java_11` | verified | 11.0.33.1+0-wolfi-r1 | wolfi 11.0.33.1-r1 | `sha256:144147a6b547` | jdk-11.0.33.1-ga | 2026-12-19T21:46:23Z |
+| `java_17` | verified | 17.0.21.1+0-wolfi-r3 | wolfi 17.0.21.1-r3 | `sha256:2526f4f65567` | jdk-17.0.21.1-ga | 2026-12-19T21:45:00Z |
+| `java_21` | verified | 21.0.13.1+-wolfi-r2 | wolfi 21.0.13.1-r2 | `sha256:e3fa83f451d3` | jdk-21.0.13.1-ga | 2026-12-19T21:45:26Z |
+| `java_25` | verified | 25.0.5.1+-wolfi-r3 | wolfi 25.0.5.1-r3 | `sha256:04aca0843690` | jdk-25.0.5.1-ga | 2026-12-19T21:45:20Z |
+| `java_27` | verified | 27.0.1.1+-wolfi-r2 | wolfi 27.0.1.1-r2 | `sha256:80a6cce9290d` | jdk-27.0.1.1-ga | 2026-12-19T21:46:47Z |
+
+## Changelog
+
+**`java_8`**
+
+- [2026-12-19 21:44 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:dc1e95a30879`: wolfi Java package 8.514-r0 → 8.514-r1; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; added wolfi-openssl-cbom 1-r0; and 1 more package changes
+
+**`java_11`**
+
+- [2026-12-19 21:46 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:144147a6b547`: wolfi Java package 11.0.33.1-r0 → 11.0.33.1-r1; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
+
+**`java_17`**
+
+- [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:2526f4f65567`: wolfi Java package 17.0.21.1-r1 → 17.0.21.1-r3; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
+
+**`java_21`**
+
+- [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:e3fa83f451d3`: wolfi Java package 21.0.13.1-r1 → 21.0.13.1-r2; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
+
+**`java_25`**
+
+- [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:04aca0843690`: wolfi Java package 25.0.5.1-r2 → 25.0.5.1-r3; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
+
+**`java_27`**
+
+- [2026-12-19 21:46 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:80a6cce9290d`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
+
