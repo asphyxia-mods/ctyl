@@ -35,7 +35,7 @@ env:
 jobs:
   build:
     name: build java_${{ matrix.line.major }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -123,7 +123,7 @@ jobs:
     # Lines are independent: a failed build of one line must not skip the
     # others. Each entry fails on its own if its line produced no candidate.
     if: ${{ !cancelled() }}
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -189,7 +189,7 @@ jobs:
     name: publish java_${{ matrix.line.major }}
     if: ${{ inputs.publish && github.ref == 'refs/heads/main' && !cancelled() }}
     needs: test
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     concurrency:
       group: publish-java_${{ matrix.line.major }}
@@ -315,7 +315,7 @@ jobs:
     name: record release state
     if: inputs.publish && github.ref == 'refs/heads/main' && always()
     needs: [build, publish]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       packages: read
@@ -349,7 +349,7 @@ jobs:
     name: alert on failure
     if: inputs.publish && github.ref == 'refs/heads/main' && failure()
     needs: [build, test, publish, record]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       issues: write
     steps:

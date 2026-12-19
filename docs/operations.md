@@ -1,6 +1,6 @@
 # Maintainer operations
 
-GitHub Actions builds and publishes `ghcr.io/asphyxia-mods/ctyl`. Pull requests and pushes to development branches run `ci.yml` without publication. The reusable `pipeline.yml` builds on Ubuntu x64 with QEMU for cross-architecture packaging, then tests on native x64 and Arm64 runners. Separate jobs download candidates and digest markers from the same workflow run. Candidates expire after three days. Rebuild if they have expired.
+GitHub Actions builds and publishes `ghcr.io/asphyxia-mods/ctyl`. Pull requests and pushes to development branches run `ci.yml` without publication. The reusable `pipeline.yml` builds on Ubuntu 26.04 x64 with QEMU for cross-architecture packaging, then tests on native Ubuntu 26.04 x64 and Arm64 runners. Separate jobs download candidates and digest markers from the same workflow run. Candidates expire after three days. Rebuild if they have expired.
 
 ## One-time repository setup
 

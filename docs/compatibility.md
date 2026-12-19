@@ -59,4 +59,4 @@ The server tests ran as UID 1000 (which has no `/etc/passwd` entry in the image)
 * **Mods with native libraries on `noexec /tmp`:** Wings and Calagopus mount `/tmp` with `exec` by default. If you switch `/tmp` to `noexec`, mods that unpack `.so` libraries there (such as spark's async-profiler) will need `-Djava.io.tmpdir=/home/container/.tmp`.
 * **No shell for debugging:** `docker exec … sh` won't work. Use the panel console, `ctyl-launch --print-plan`, or `docker cp` instead.
 * **Java 8 fonts:** Wolfi's `openjdk-8-jre` doesn't depend on fontconfig or fonts, which caused headless text rendering to throw an NPE. `java_8` explicitly adds `libfontconfig1` and `ttf-dejavu` via `extra_packages` in `policy/java-lines.yaml`.
-* **`arm64` testing:** GitHub-hosted `ubuntu-24.04-arm` runners run the full runtime probe suite and the vanilla and Paper Minecraft tests natively.
+* **`arm64` testing:** GitHub-hosted `ubuntu-26.04-arm` runners run the full runtime probe suite and the vanilla and Paper Minecraft tests natively.
