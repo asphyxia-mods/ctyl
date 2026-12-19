@@ -1,6 +1,6 @@
 # Maintainer operations
 
-GitHub Actions builds and publishes `ghcr.io/asphyxia-mods/ctyl`. Pull requests and pushes to development branches run `ci.yml` without publication. The reusable `pipeline.yml` builds on Ubuntu 26.04 x64 with QEMU for cross-architecture packaging, then tests on native Ubuntu 26.04 x64 and Arm64 runners. Separate jobs download candidates and digest markers from the same workflow run. Candidates expire after three days. Rebuild if they have expired.
+GitHub Actions builds and publishes `ghcr.io/asphyxia-mods/ctyl`. Pull requests and pushes to development branches run `ci.yml` without publication. CI and the release pipeline share `validate.yml`. It builds on Ubuntu 26.04 x64 with QEMU for cross-architecture packaging, then tests on native Ubuntu 26.04 x64 and Arm64 runners. Only `pipeline.yml` publishes the validated images. Separate jobs download candidates and digest markers from the same workflow run. Candidates expire after three days. Rebuild if they have expired.
 
 ## One-time repository setup
 
@@ -9,11 +9,21 @@ GitHub Actions builds and publishes `ghcr.io/asphyxia-mods/ctyl`. Pull requests 
 3. Allow `github-actions[bot]` to update `release-state` and the status block on `main`. The first recorded publication creates `release-state`.
 4. Run **Actions → watch → Run workflow** on `main` with **force** checked for the initial build. Run **probe** after recording the first release to establish a baseline.
 
-Jobs request scoped `GITHUB_TOKEN` permissions for the registry, repository, workflow dispatch and issues. Signing uses keyless GitHub OIDC. No PAT or runner VM is required.
+Jobs request scoped `GITHUB_TOKEN` permissions for the registry, repository, workflow dispatch and issues. Signing uses keyless GitHub OIDC. The external timer needs separate permission to dispatch the probe.
 
 ## Release probe
 
-`probe.yml` is scheduled every 15 minutes. It checks the Wolfi indexes for packages in published images, upstream OpenJDK GA tags, and relevant Corretto and Temurin releases. It stores observations in the Actions cache. The first run after cache eviction establishes a new baseline. A change dispatches `watch.yml` on `main`. A failed fetch, probe or dispatch leaves the last successful baseline in place for retry.
+The `ctyl-probe-dispatch.timer` systemd user timer requests a run of `probe.yml` on `main` every 15 minutes at :09, :24, :39 and :54 UTC. GitHub lists these runs as `workflow_dispatch`. The timer host invokes an authenticated GitHub CLI in an Incus guest. Both the guest and its CLI login must stay available. The probe itself runs on GitHub-hosted Ubuntu 26.04.
+
+To set up an equivalent timer, run the following command from a oneshot service with GitHub Actions write permission on the target repository. Use `OnCalendar=*-*-* *:09/15:00 UTC`, `AccuracySec=1s` and `Persistent=true` in the timer. Enable lingering for a user timer that must run after logout.
+
+```sh
+gh workflow run probe.yml --repo OWNER/REPO --ref main
+```
+
+Check the next dispatch with `systemctl --user list-timers ctyl-probe-dispatch.timer` and inspect dispatch errors with `journalctl --user -u ctyl-probe-dispatch.service`. A successful dispatch means GitHub accepted the request. Check **Actions → probe** for the result. The service retries failed requests after one minute, up to three attempts in ten minutes.
+
+The probe checks the Wolfi indexes for packages in published images, upstream OpenJDK GA tags, and relevant Corretto and Temurin releases. It stores observations in the Actions cache. The first run after cache eviction establishes a new baseline. A change dispatches `watch.yml` on `main`. A failed fetch, probe or dispatch leaves the last successful baseline in place for retry.
 
 ## Routine operation
 

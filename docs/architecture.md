@@ -7,7 +7,7 @@
                  │                     └──────────── ctyl plan ────────────┘ → lines to rebuild + alerts     │
                  └──────────────────────────────────────────────────────────────────────────────────────────┘
                                                      │
-┌──────────────────────────────── .github/workflows/pipeline.yml (per line) ─────────────────────────────────┐
+┌──────────────────────────────── validate.yml and pipeline.yml (per line) ──────────────────────────────────┐
 │ build:   melange ctyl-launch ─┐                                                                             │
 │          for dist in wolfi, corretto, temurin:                                                              │
 │            [vendor-fetch: download + OpenPGP verify + melange repackage + ld.so check]                      │

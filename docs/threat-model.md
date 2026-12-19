@@ -87,5 +87,5 @@ The goal of the container layout is to avoid giving an attacker extra tools if t
 * Vendor OpenPGP keys are trusted once pinned; rotating them requires a reviewed commit.
 * Wolfi's JRE pulls in X11 and ALSA client libraries. They aren't loaded on headless Minecraft servers, though they still show up in vulnerability scans.
 * GitHub Actions, the hosted runner images, and the repository’s workflow definitions are trusted. The separate publish job checks reproducibility and verifies the tested digest. Review changes to release scripts and workflows before merging them into `main`.
-* Upstream release checks run every 15 minutes at best, and the single-slot CI runner can delay the triggered pipeline behind running jobs. If the probe stops (a failed unit on the runner VM), detection falls back to the 6-hourly schedule.
+* The [external timer](operations.md#release-probe) relies on the dispatch host, its Incus guest and an authenticated GitHub CLI. GitHub can queue or delay jobs. The independent six-hour watch schedule checks for missed updates.
 * Running Minecraft servers don't get new images until they restart (see [deployment.md](deployment.md)).
