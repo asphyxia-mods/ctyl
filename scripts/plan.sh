@@ -15,7 +15,9 @@ work=$(mktemp -d)
 cleanup() { git worktree remove --force "$work/state-branch" 2>/dev/null || true; rm -rf "$work"; }
 trap cleanup EXIT
 
-if git fetch -q origin release-state 2>/dev/null; then
+branch=$(git ls-remote --heads origin refs/heads/release-state)
+if [[ -n $branch ]]; then
+  git fetch -q origin refs/heads/release-state
   git worktree add -q --detach "$work/state-branch" FETCH_HEAD
 else
   mkdir -p "$work/state-branch/state"

@@ -1,34 +1,29 @@
 # Maintainer operations
 
-The release pipeline runs on GitLab CI (`gitlab.com/asphyxiamywife/ctyl`) on a self-hosted runner. See [gitlab-ci.md](gitlab-ci.md) for runner provisioning, CI/CD variables, and schedules.
+GitHub Actions builds and publishes `ghcr.io/asphyxia-mods/ctyl`. Pull requests and pushes to development branches run `ci.yml` without publication. The reusable `pipeline.yml` builds on Ubuntu x64 with QEMU for cross-architecture packaging, then tests on native x64 and Arm64 runners. Separate jobs download candidates and digest markers from the same workflow run. Candidates expire after three days. Rebuild if they have expired.
 
 ## One-time repository setup
 
-For GitLab CI setup (runners, job timeouts, `CTYL_GITLAB_TOKEN`, pipeline schedules, and public container registry access), see [gitlab-ci.md](gitlab-ci.md#one-time-project-setup).
+1. Enable GitHub Actions, Issues, CodeQL default setup, secret scanning and private vulnerability reporting. Allow the pinned actions under `.github/`.
+2. Give this repository Actions access to its GHCR package. Publication uses `ghcr.io/<owner>/<repo>`. Make the package public so panels can pull anonymously.
+3. Allow `github-actions[bot]` to update `release-state` and the status block on `main`. The first recorded publication creates `release-state`.
+4. Run **Actions → watch → Run workflow** on `main` with **force** checked for the initial build. Run **probe** after recording the first release to establish a baseline.
 
-<details><summary>Alternative: setting up a fork on GitHub Actions</summary>
+Jobs request scoped `GITHUB_TOKEN` permissions for the registry, repository, workflow dispatch and issues. Signing uses keyless GitHub OIDC. No PAT or runner VM is required.
 
-The `.github/workflows/` directory runs the same pipeline on GitHub Actions and GHCR:
+## Release probe
 
-1. The image name is `ghcr.io/<owner>/<repo>`, taken from `github.repository`.
-2. Under **Organization settings → Packages → Package creation**, allow **public** packages. If only private packages are allowed, the first push fails with `DENIED`.
-3. After the first release, change the GHCR package visibility to **public** (**Package settings → Change visibility**) so panels can pull anonymously.
-4. Workflows push to `release-state` and `main` (for the README status block) as `github-actions[bot]` using `GITHUB_TOKEN`. Allow this if those branches are protected.
-5. Optionally, an external webhook can trigger `repository_dispatch` with `event_type=upstream-release` and `client_payload.lines` (for example, `"17,21"`).
-
-No extra secrets are needed on GitHub Actions, since registry pushes use `GITHUB_TOKEN` and signing uses keyless GitHub OIDC.
-
-</details>
+`probe.yml` is scheduled every 15 minutes. It checks the Wolfi indexes for packages in published images, upstream OpenJDK GA tags, and relevant Corretto and Temurin releases. It stores observations in the Actions cache. The first run after cache eviction establishes a new baseline. A change dispatches `watch.yml` on `main`. A failed fetch, probe or dispatch leaves the last successful baseline in place for retry.
 
 ## Routine operation
 
-* **Release probe (every 15 minutes, GitLab):** A systemd timer on the runner VM checks the Wolfi index for new versions of packages the published images contain, checks upstream repositories for new OpenJDK GA tags, and checks for vendor releases on lines that depend on one. On a hit it starts a watch pipeline. See [gitlab-ci.md](gitlab-ci.md#release-probe).
-* **6-hourly schedule (`watch` pipeline; hourly on GitHub Actions, which has no probe):** Resolves fresh Wolfi packages and checks upstream OpenJDK GA tags for every Java line. If the inputs digest, policy digest, verification status, upstream lag, the published vendor's latest release (for lines on a Corretto or Temurin build), or live registry digest changed, it kicks off the child release pipeline for that line.
-* **Daily schedule (`CTYL_FORCE=true`):** Forces a rebuild, re-test, and re-gate for every line. If inputs didn't change, the rebuild produces the same digest, so nothing is re-published and only the status timestamp is updated.
+* Every six hours `watch.yml` resolves fresh Wolfi packages and checks policy, verification status, upstream lag, vendor releases and live registry digests against `release-state`. This also catches updates missed by a delayed probe or cache eviction.
+* The daily run at 03:47 UTC forces a rebuild, test and security evaluation for every supported line.
+* An external webhook can send `repository_dispatch` with `event_type=upstream-release` and optional `client_payload.lines` such as `"17,21"`.
 * **Pushes to `main`:** Any push touching image inputs, policy, or release tooling triggers the same planner.
 * **README updates:** After every recorded publication or status change, the pipeline regenerates the image table in `README.md` (between the `ctyl:status` markers) and commits it to `main` if anything changed.
 * **Upstream checks.** When an upstream GA is known, missing or invalid source metadata on a published build triggers the same alert and `prefer_fresh` rebuild as a failed Git ancestry check. Rebuilds of vendor releases also use `prefer_fresh` so they can pick up a newer vendor release while Wolfi is behind.
-* **Safe retries.** Promotion orders builds by CI run ID (`CI_PIPELINE_ID` on GitLab, `GITHUB_RUN_ID` on GitHub), which retries preserve. A tag change requires a newer run and a Java release at least as recent as the live one. If policy changed, support ended or an override expired, review the [promotion checks](security-policy.md#jdk-sources) before retrying. The record job skips writing state if the live tag already moved on. Retries run scripts from the original commit, so avoid retrying pipelines from before these safeguards were added.
+* **Safe retries.** Promotion orders builds by `GITHUB_RUN_ID`, which retries preserve. A tag change requires a newer run and a Java release at least as recent as the live one. If policy changed, support ended or an override expired, review the [promotion checks](security-policy.md#jdk-sources) before retrying. The record job skips writing state if the live tag already moved on. Retries run scripts from the original commit, so avoid retrying pipelines from before these safeguards were added.
 * **Issue alerts:** Problems are tracked in two issues: **"Security status alerts"** (updated in place and closed automatically once clear) and **"Release pipeline failure"** (a comment is added for each failed run).
 
 ### Reading status dates and rebuild reasons
@@ -39,19 +34,19 @@ The `rebuild_reasons` field compares each new image directly against the previou
 
 Each state record also keeps a short `changelog`: one entry per newly published digest, newest first, rotated to the last five. An entry lists the concrete differences from the previous image: Java version, distribution, or package revision moves, and non-Java Wolfi package bumps grouped by source package (for example `glibc 2.44-r35 → 2.44-r36`). Additions and removals are listed too, as are changes seen on only one architecture, and long lists are capped. When nothing else explains a new digest, the image source revisions are shown. Identical daily rebuilds don't add entries. The changelog is rendered in `STATUS.md` on `release-state` and in a collapsed section of the README status.
 
-Both CI workflows use `scripts/metadata.sh` to look up the previous record. A missing branch or new tag starts a fresh history. If Git fails or the previous record is invalid, the publish job fails without replacing the history.
+The publish job uses `scripts/metadata.sh` to look up the previous record. A missing branch or new tag starts a fresh history. If Git fails or the previous record is invalid, the publish job fails without replacing the history.
 
-### Recovering a GitLab publication after a metadata failure
+### Recovering a GHCR publication after a metadata failure
 
-The floating tag can move before the publish job writes its state artifact. Once the error is resolved, retry `publish:java_<N>` in the same child pipeline. If the tag already points at the tested digest, promotion leaves it in place and the job regenerates the artifact from the previous history. If the original attempt never wrote metadata, the publication time reflects the successful retry.
+The floating tag can move before the publish job writes its state artifact. Once the error is resolved, re-run the failed `publish java_<N>` job in the same Actions run. If the tag already points at the tested digest, promotion leaves it in place and the job regenerates the artifact from the previous history. If the original attempt never wrote metadata, the publication time reflects the successful retry.
 
 Check that `record` runs with the new artifact. Retry it if it already ran without that artifact. Only this job commits `release-state` and refreshes the README. It checks the live tag and run ID before accepting the record. Recording the same digest again preserves the changelog and adds no duplicate latency entry.
 
 ## Emergency security release
 
 1. If a fix is out before an official advisory exists, add `policy/advisories/<id>.yaml` or create an expiring `baseline` override pointing to the fix commit (see `policy/overrides/README.md`).
-2. Go to **Build → Pipelines → Run pipeline** on `main` and set `CTYL_LINES` (e.g. `17,21`), `CTYL_FORCE=true`, and `CTYL_PREFER_FRESH=true` if Wolfi is lagging behind Corretto or Temurin. (On GitHub Actions, run **Actions → watch → Run workflow** with `lines`, `force`, and `prefer_fresh`.)
-3. Watch the pipeline jobs and `summary.md` artifacts as each candidate goes through the gate, tests, publish, signature checks, and tag promotion.
+2. Go to **Actions → watch → Run workflow** on `main`. Set `lines` (e.g. `17,21`), enable `force`, and enter a `reason`. Enable `prefer_fresh` if Wolfi is behind Corretto or Temurin.
+3. Follow the job summaries and `gate-java_<N>` artifacts through the gate, tests, publication, signature checks and promotion.
 4. If no vendor has a fixed build yet, the line is marked `vulnerable` and an alert issue is opened. If the advisory lists a JVM flag mitigation, a maintainer can temporarily allow promotion with an expiring `accept-mitigated` override, though the status stays `vulnerable`.
 5. Let server operators know to run `ctyl-deploy` (see [deployment.md](deployment.md)).
 
@@ -71,7 +66,7 @@ Once a line passes its `security_support_until` date, the pipeline stops buildin
 
 ## Updating the build toolchain
 
-When bumping a tool in `scripts/tool-versions.env`, update its version and all of its SHA-256 checksums together. Prefer releases that have been out for at least 7 days. If updating retained GitHub Actions workflows, pin actions by full commit SHA with the version tag in a comment.
+When bumping a tool in `scripts/tool-versions.env`, update its version and all of its SHA-256 checksums together. Prefer releases that have been out for at least 7 days. If updating GitHub Actions workflows, pin actions by full commit SHA with the version tag in a comment.
 
 ## Local development
 

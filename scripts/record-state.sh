@@ -55,7 +55,6 @@ for f in "$new"/java_*.json; do
   cp "$f" "$current"
   append_history "$current" "$previous_digest" "$previous_status" "$reason"
 done
-# GitLab keeps the build directory name. GitHub uses the artifact name.
 for gates in "$new"/gates/{java_*,gate-java_*}; do
   tag=${gates##*/}
   tag=${tag#gate-}

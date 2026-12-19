@@ -9,11 +9,13 @@ How it works:
 * **No shell or extra tools:** There is no shell, package manager, or network tooling inside the image. The static launcher (`ctyl-launch`) expands panel startup commands on its own and execs Java directly as PID 1.
 * **Verified security updates:** Before publishing, the release gate checks the JDK's embedded source commit against upstream OpenJDK git history for every known advisory. Vulnerable builds don't get promoted. If Wolfi is behind on a fix, the pipeline falls back to a signature-verified Amazon Corretto or Eclipse Temurin build.
 * **Fast turnaround:** Upstream Java releases and Wolfi packages are checked every 15 minutes, every Java line is rebuilt and re-tested daily, and emergency releases can be triggered by hand.
-* **Signed and reproducible:** Every release is rebuilt bit-for-bit from locked inputs before signing, and ships with a keyless Cosign signature (GitLab OIDC), SPDX SBOMs, and a signed security-gate report.
+* **Signed and reproducible:** Every release is rebuilt bit-for-bit from locked inputs before signing, and ships with a keyless Cosign signature (GitHub Actions OIDC), SPDX SBOMs, a signed security-gate report, and GitHub build provenance.
 
 ## Images
 
-Multi-arch images (`linux/amd64` and `linux/arm64`) are published to `registry.gitlab.com/asphyxiamywife/ctyl`.
+Multi-arch images (`linux/amd64` and `linux/arm64`) are published to `ghcr.io/asphyxia-mods/ctyl`.
+
+If your panel still uses the GitLab registry, change the image repository to `ghcr.io/asphyxia-mods/ctyl` and keep the Java tag. For pinned images, use the matching GHCR digest below.
 
 ### Choosing a tag
 
@@ -31,66 +33,42 @@ Java 22, 23, 24, and 26 are end of life and aren't built. Tags never change to a
 ### Release status
 
 <!-- ctyl:status:begin -->
-_Generated from the [`release-state`](https://gitlab.com/asphyxiamywife/ctyl/-/tree/release-state) branch by the release pipeline. Last publication: 2026-12-19 05:19 UTC._
+_Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree/release-state) branch by the release pipeline. Last publication: 2026-11-28 23:04 UTC._
 
 | Image | Java (release date) | Status | Change since previous image | Container built | Image published | Digest |
 |---|---|---|---|---|---|---|
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r1)<br>unknown | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-19 02:27 UTC | [2026-12-19 04:54 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) | `sha256:c16537eb15e0` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-19 02:30 UTC | [2026-12-19 04:59 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) | `sha256:93f70d3259e4` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r3)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-19 02:34 UTC | [2026-12-19 05:04 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) | `sha256:5a972b84de6a` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r2)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-19 02:38 UTC | [2026-12-19 05:09 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) | `sha256:231a1ef600d0` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r3)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-19 02:41 UTC | [2026-12-19 05:14 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) | `sha256:5de1b5f66f09` |
-| `registry.gitlab.com/asphyxiamywife/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r2)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-19 02:45 UTC | [2026-12-19 05:19 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) | `sha256:1e041d919457` |
+| `ghcr.io/asphyxia-mods/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r0)<br>unknown | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-11-28 22:52 UTC | [2026-11-28 23:02 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/46198278480) | `sha256:0547448c2bae` |
+| `ghcr.io/asphyxia-mods/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r0)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-11-28 22:50 UTC | [2026-11-28 23:04 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/46198278480) | `sha256:8c0d7b2a7045` |
+| `ghcr.io/asphyxia-mods/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r1)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-11-28 22:51 UTC | [2026-11-28 23:03 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/46198278480) | `sha256:93657a780bb6` |
+| `ghcr.io/asphyxia-mods/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r1)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-11-28 22:51 UTC | [2026-11-28 23:03 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/46198278480) | `sha256:7d2e8ac2465c` |
+| `ghcr.io/asphyxia-mods/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r2)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-11-28 22:52 UTC | [2026-11-28 23:04 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/46198278480) | `sha256:b615a40928fb` |
+| `ghcr.io/asphyxia-mods/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r2)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-11-28 22:51 UTC | [2026-11-28 23:03 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/46198278480) | `sha256:b97ebda596ca` |
 
 <details><summary>Changelog (last 5 image changes per tag)</summary>
 
 **`java_8`**
 
-- [2026-12-19 04:54 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) `sha256:c16537eb15e0`: glibc-2.44 2.44-r37 → 2.44-r38
-- [2026-12-17 23:37 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215181190) `sha256:b9001100c9a5`: glibc-2.44 2.44-r35 → 2.44-r37; openssl 3.6.5-r9 → 3.6.5-r10; openssl-4.0 4.0.4-r5 → 4.0.4-r6
-- [2026-12-16 16:39 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3207993046) `sha256:4f189f6008b5`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; openssl 3.6.5-r8 → 3.6.5-r9; openssl-4.0 4.0.4-r4 → 4.0.4-r5
-- [2026-12-15 13:34 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:e63ede70135f`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
-- [2026-12-15 02:38 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3199397702) `sha256:5148c124e07c`: image/launcher sources changed (d90753933302 → 66bbc0243e84)
+- not recorded yet
 
 **`java_11`**
 
-- [2026-12-19 04:59 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) `sha256:93f70d3259e4`: glibc-2.44 2.44-r37 → 2.44-r38
-- [2026-12-18 02:46 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215741823) `sha256:d2990bf5a7c0`: libjpeg-turbo 3.2.1-r1 → 3.2.2-r0
-- [2026-12-17 23:42 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215181190) `sha256:01f80022a9a2`: glibc-2.44 2.44-r35 → 2.44-r37; openssl 3.6.5-r9 → 3.6.5-r10; openssl-4.0 4.0.4-r5 → 4.0.4-r6
-- [2026-12-16 16:44 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3207993046) `sha256:5aefd6b74821`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; openssl 3.6.5-r8 → 3.6.5-r9; openssl-4.0 4.0.4-r4 → 4.0.4-r5
-- [2026-12-15 13:38 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:99d485b9ec60`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
+- not recorded yet
 
 **`java_17`**
 
-- [2026-12-19 05:04 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) `sha256:5a972b84de6a`: glibc-2.44 2.44-r37 → 2.44-r38
-- [2026-12-18 02:51 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215741823) `sha256:1a456934dfd8`: libjpeg-turbo 3.2.1-r1 → 3.2.2-r0
-- [2026-12-17 23:47 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215181190) `sha256:1df04eeb04e3`: glibc-2.44 2.44-r35 → 2.44-r37; openssl 3.6.5-r9 → 3.6.5-r10; openssl-4.0 4.0.4-r5 → 4.0.4-r6
-- [2026-12-16 16:49 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3207993046) `sha256:62be0c3f2537`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; openssl 3.6.5-r8 → 3.6.5-r9; openssl-4.0 4.0.4-r4 → 4.0.4-r5
-- [2026-12-15 13:43 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:f98f0ae3eb19`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
+- not recorded yet
 
 **`java_21`**
 
-- [2026-12-19 05:09 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) `sha256:231a1ef600d0`: glibc-2.44 2.44-r37 → 2.44-r38
-- [2026-12-18 02:56 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215741823) `sha256:4f390ff21a27`: libjpeg-turbo 3.2.1-r1 → 3.2.2-r0
-- [2026-12-17 23:52 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215181190) `sha256:c8f2f9c03fd0`: glibc-2.44 2.44-r35 → 2.44-r37; openssl 3.6.5-r9 → 3.6.5-r10; openssl-4.0 4.0.4-r5 → 4.0.4-r6
-- [2026-12-16 16:54 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3207993046) `sha256:52bb39835695`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; openssl 3.6.5-r8 → 3.6.5-r9; openssl-4.0 4.0.4-r4 → 4.0.4-r5
-- [2026-12-15 13:48 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:10cfa1284969`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
+- not recorded yet
 
 **`java_25`**
 
-- [2026-12-19 05:14 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) `sha256:5de1b5f66f09`: glibc-2.44 2.44-r37 → 2.44-r38
-- [2026-12-18 03:01 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215741823) `sha256:d353392f177e`: libjpeg-turbo 3.2.1-r1 → 3.2.2-r0
-- [2026-12-17 23:57 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215181190) `sha256:ff76c13da0e5`: glibc-2.44 2.44-r35 → 2.44-r37; openssl 3.6.5-r9 → 3.6.5-r10; openssl-4.0 4.0.4-r5 → 4.0.4-r6
-- [2026-12-16 16:59 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3207993046) `sha256:37975d2a788a`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; openssl 3.6.5-r8 → 3.6.5-r9; openssl-4.0 4.0.4-r4 → 4.0.4-r5
-- [2026-12-15 13:53 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:a15f567b7435`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
+- not recorded yet
 
 **`java_27`**
 
-- [2026-12-19 05:19 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3221202694) `sha256:1e041d919457`: glibc-2.44 2.44-r37 → 2.44-r38
-- [2026-12-18 03:06 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215741823) `sha256:e98a4d5100c8`: libjpeg-turbo 3.2.1-r1 → 3.2.2-r0
-- [2026-12-18 00:02 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3215181190) `sha256:ff710bdc79e7`: glibc-2.44 2.44-r35 → 2.44-r37; openssl 3.6.5-r9 → 3.6.5-r10; openssl-4.0 4.0.4-r5 → 4.0.4-r6
-- [2026-12-16 17:03 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3207993046) `sha256:32ae69d6a3a1`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; openssl 3.6.5-r8 → 3.6.5-r9; openssl-4.0 4.0.4-r4 → 4.0.4-r5
-- [2026-12-15 13:57 UTC](https://gitlab.com/asphyxiamywife/ctyl/-/pipelines/3201491030) `sha256:bb4d05249b1c`: image/launcher sources changed (66bbc0243e84 → 5ab4c2ecd592)
+- not recorded yet
 
 </details>
 
@@ -99,12 +77,12 @@ Java release date is JAVA_VERSION_DATE reported by the bundled runtime, not the 
 <details><summary>Pinned references (exact digests)</summary>
 
 ```
-registry.gitlab.com/asphyxiamywife/ctyl:java_8@sha256:c16537eb15e095656eeeaa5eee770e6e7e20361249a8ca657e838eb54fef11e3
-registry.gitlab.com/asphyxiamywife/ctyl:java_11@sha256:93f70d3259e4c3d6b6a5cc5e999d9472043e5f776e8ea01114a84bc53b768444
-registry.gitlab.com/asphyxiamywife/ctyl:java_17@sha256:5a972b84de6a9812dd70b3103ae967d02ef0667a691b0d933421b3c11a5dc6f4
-registry.gitlab.com/asphyxiamywife/ctyl:java_21@sha256:231a1ef600d05edd120afddae2088ec140d048f43e32ca03c03d49ab6dfab126
-registry.gitlab.com/asphyxiamywife/ctyl:java_25@sha256:5de1b5f66f09fcfc84f7c7e5079246ddebee2de51564220c5046368028976605
-registry.gitlab.com/asphyxiamywife/ctyl:java_27@sha256:1e041d9194570616d80322c903dd7894a85fa2893f79cb6e49c000bd2adb7df8
+ghcr.io/asphyxia-mods/ctyl:java_8@sha256:0547448c2bae31126b2fa83ffe8964aef15ce315da1e346b397d7a5847716f45
+ghcr.io/asphyxia-mods/ctyl:java_11@sha256:8c0d7b2a7045cd3824b966697973ff39c7bc6d72483d9bfb56ad3ed8ba20cb68
+ghcr.io/asphyxia-mods/ctyl:java_17@sha256:93657a780bb62a6a992599a5c1d076df7fa0939dfa31d1be7eb0423f342edb34
+ghcr.io/asphyxia-mods/ctyl:java_21@sha256:7d2e8ac2465c6bf34b081767e86af381eea3f6a9d90a5aaea163d28905c92c53
+ghcr.io/asphyxia-mods/ctyl:java_25@sha256:b615a40928fb6f815b9808ffd8d853afc23b3bbbdcf44f767493efe8edb2df38
+ghcr.io/asphyxia-mods/ctyl:java_27@sha256:b97ebda596ca76719a24282b18cadb24545c20c4da601d9bebc1775ee66b53d8
 ```
 
 </details>
@@ -125,12 +103,12 @@ Add the images to your egg's `docker_images` list:
 
 ```json
 "docker_images": {
-  "Java 27": "registry.gitlab.com/asphyxiamywife/ctyl:java_27",
-  "Java 25": "registry.gitlab.com/asphyxiamywife/ctyl:java_25",
-  "Java 21": "registry.gitlab.com/asphyxiamywife/ctyl:java_21",
-  "Java 17": "registry.gitlab.com/asphyxiamywife/ctyl:java_17",
-  "Java 11": "registry.gitlab.com/asphyxiamywife/ctyl:java_11",
-  "Java 8": "registry.gitlab.com/asphyxiamywife/ctyl:java_8"
+  "Java 27": "ghcr.io/asphyxia-mods/ctyl:java_27",
+  "Java 25": "ghcr.io/asphyxia-mods/ctyl:java_25",
+  "Java 21": "ghcr.io/asphyxia-mods/ctyl:java_21",
+  "Java 17": "ghcr.io/asphyxia-mods/ctyl:java_17",
+  "Java 11": "ghcr.io/asphyxia-mods/ctyl:java_11",
+  "Java 8": "ghcr.io/asphyxia-mods/ctyl:java_8"
 }
 ```
 
@@ -149,35 +127,35 @@ Standard startup commands work without changes:
 docker run -d --name mc -it -p 25565:25565 -v /srv/mc:/home/container \
   --read-only --tmpfs /tmp:rw,exec,nosuid,size=256m --cap-drop ALL --security-opt no-new-privileges \
   -e 'STARTUP=java -Xms128M -XX:MaxRAMPercentage=95.0 -jar {{SERVER_JARFILE}}' -e SERVER_JARFILE=server.jar \
-  registry.gitlab.com/asphyxiamywife/ctyl:java_21
+  ghcr.io/asphyxia-mods/ctyl:java_21
 ```
 
 ### Updating servers
 
 Publishing a new image won't restart running servers. A server picks up the new tag the next time it starts (Calagopus caches pulls for 5 minutes by default).
 
-If you want automated rollouts, `ctyl-deploy` finds servers running old digests, pre-pulls and verifies the new digest, restarts each server gracefully, confirms the new digest is running, and rolls back if something goes wrong. See [docs/deployment.md](docs/deployment.md) and [docs/gitlab-ci.md](docs/gitlab-ci.md) (pass `--verify-issuer https://gitlab.com` and state URL `https://gitlab.com/asphyxiamywife/ctyl/-/raw/release-state/state`).
+If you want automated rollouts, `ctyl-deploy` finds servers running old digests, pre-pulls and verifies the new digest, restarts each server gracefully, confirms the new digest is running, and rolls back if something goes wrong. See [docs/deployment.md](docs/deployment.md).
 
 ## Verifying Images
 
 You can verify an image's Cosign signature before using it:
 
 ```sh
-cosign verify registry.gitlab.com/asphyxiamywife/ctyl:java_21 \
-  --certificate-identity-regexp '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
-  --certificate-oidc-issuer https://gitlab.com
+cosign verify ghcr.io/asphyxia-mods/ctyl:java_21 \
+  --certificate-identity-regexp '^https://github\.com/asphyxia-mods/ctyl/\.github/workflows/pipeline\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 To check the signed security-gate report:
 
 ```sh
-cosign verify-attestation registry.gitlab.com/asphyxiamywife/ctyl:java_21 \
-  --type https://gitlab.com/asphyxiamywife/ctyl/attestations/security-gate/v1 \
-  --certificate-identity-regexp '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
-  --certificate-oidc-issuer https://gitlab.com
+cosign verify-attestation ghcr.io/asphyxia-mods/ctyl:java_21 \
+  --type https://github.com/asphyxia-mods/ctyl/attestations/security-gate/v1 \
+  --certificate-identity-regexp '^https://github\.com/asphyxia-mods/ctyl/\.github/workflows/pipeline\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Every published digest also has signed SPDX SBOM attestations (`--type spdxjson`). See [docs/reproducibility.md](docs/reproducibility.md) and [docs/gitlab-ci.md](docs/gitlab-ci.md) for more details.
+Every published digest also has signed SPDX SBOM attestations (`--type spdxjson`). See [docs/reproducibility.md](docs/reproducibility.md) for more details.
 
 ## What's Inside
 
@@ -189,7 +167,7 @@ See [docs/java-distributions.md](docs/java-distributions.md) for the full packag
 
 ## Testing
 
-Every release runs the test suite on GitLab CI (using a self-hosted runner with native `amd64` and QEMU-emulated `arm64`), and you can run the same tests locally:
+Every release runs the test suite on GitHub-hosted runners with native `amd64` and `arm64`, and you can run the same tests locally:
 
 * **Runtime and hardening probes:** Runs on every Java line using the exact container settings from Pterodactyl Wings and Calagopus Wings. Checks TLS (accepts valid certs, rejects expired ones), DNS, fonts and image encoding, crypto, process spawning, modules, Unicode filenames, time zones, PID 1, no extra processes or listening sockets, no capabilities, `--cap-drop ALL`, `--network none`, `noexec /tmp`, arbitrary UIDs, `-javaagent`, memory limits, `SIGTERM`/`SIGINT`, console input, refusing to run as root, and confirming no shell exists.
 * **Real Minecraft servers:** Boots each server, sends console commands and `stop`, checks that data persists, restarts under the other daemon's settings, and verifies that `SIGTERM` saves the world ([docs/compatibility.md](docs/compatibility.md)):
@@ -220,7 +198,6 @@ make image-test LINE=21           # run container runtime probes
 | Document | Topic |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | Components and release pipeline |
-| [docs/gitlab-ci.md](docs/gitlab-ci.md) | GitLab CI pipeline, self-hosted runner setup, and verification |
 | [docs/launcher.md](docs/launcher.md) | Startup command parsing and variable substitution |
 | [docs/security-policy.md](docs/security-policy.md) | Evidence, statuses, release gate, overrides, and Java4Shell |
 | [docs/threat-model.md](docs/threat-model.md) | Clients, server software, plugins, container escapes, and supply chain |
@@ -244,8 +221,7 @@ make image-test LINE=21           # run container runtime probes
 | `keys/` | Pinned Wolfi, Corretto, and Adoptium signing keys |
 | `scripts/` | Build, publish, attest, promote, and state-recording scripts |
 | `tests/` | Image probes, Minecraft server tests, security regression, and Docker harness |
-| `.gitlab-ci.yml`, `ci/gitlab/` | GitLab CI pipelines (self-hosted runner) |
-| `.github/` | GitHub Actions counterpart (`watch`, `pipeline`, `ci`) |
+| `.github/` | GitHub Actions workflows (`probe`, `watch`, `pipeline`, `ci`) |
 
 ## License
 

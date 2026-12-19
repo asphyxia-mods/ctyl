@@ -1,0 +1,53 @@
+name: probe
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: release-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/dl
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: probe-go-${{ hashFiles('scripts/tool-versions.env', 'go.sum') }}
+      - name: Build release probe
+        shell: bash
+        run: |
+          scripts/install-tools.sh go
+          .tools/bin/go build -trimpath -o .tools/bin/ctyl ./cmd/ctyl
+      - name: Restore previous observations
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/probe.json
+          key: probe-memo-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: probe-memo-
+      - name: Check Wolfi, upstream GA tags and fallback vendors
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: scripts/probe.sh .cache/probe.json
+      - name: Save observations after successful dispatch
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/probe.json
+          key: probe-memo-${{ github.run_id }}-${{ github.run_attempt }}

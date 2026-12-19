@@ -6,4 +6,3 @@
 /packages/
 /.cache/
 melange.rsa*
-/.ci-tmp/

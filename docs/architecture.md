@@ -1,21 +1,21 @@
 # Architecture
 
 ```
-                 ┌──────── discovery (.gitlab-ci.yml watch: 6-hourly + daily + push + probe/trigger) ───────┐
+                 ┌──────── discovery (watch.yml and probe.yml, six-hour checks and daily builds) ────────────┐
                  │  apko lock (fresh Wolfi index, no cache)   git ls-remote/fetch OpenJDK GA tags            │
                  │  release-state/state/java_N.json           registry digest cross-check                    │
                  │                     └──────────── ctyl plan ────────────┘ → lines to rebuild + alerts     │
                  └──────────────────────────────────────────────────────────────────────────────────────────┘
                                                      │
-┌──────────────────────────────── ci/gitlab/release.yml (per line) ──────────────────────────────────────────┐
+┌──────────────────────────────── .github/workflows/pipeline.yml (per line) ─────────────────────────────────┐
 │ build:   melange ctyl-launch ─┐                                                                             │
 │          for dist in wolfi, corretto, temurin:                                                              │
 │            [vendor-fetch: download + OpenPGP verify + melange repackage + ld.so check]                      │
 │            ctyl render → apko lock → apko build (tarball, SBOMs) → ctyl hygiene → ctyl gate ─ pass? → select│
 │          grype (fixable criticals block)                                                                     │
-│ test:    amd64 (native) + arm64 (qemu): image tests under Wings/Calagopus settings, real Minecraft servers  │
+│ test:    native amd64 + arm64, image tests under Wings/Calagopus settings, real Minecraft servers          │
 │ publish: rebuild packages (byte-identical?) → apko publish (digest == tested?) → cosign sign →             │
-│          attest SBOMs + gate report → verify → promote floating tag                                         │
+│          attest SBOMs, gate report and provenance → verify → promote                                         │
 │ record:  release-state branch (state, latency, STATUS.md) + README status   alert: issue on any failure     │
 └────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
                                                      │
@@ -32,7 +32,7 @@
 | Wolfi package resolution | `apko lock` in `scripts/plan.sh` and `scripts/build-line.sh` | Produces a lockfile recording exact package versions and hashes |
 | Security policy | `policy/`, `internal/policy` | Java lines, distributions, advisories, overrides, and gate rules |
 | Gate and hygiene | `cmd/ctyl gate`, `cmd/ctyl hygiene`, `internal/ociimage` | Inspects the built image tarball directly without needing Docker |
-| CI orchestration | `scripts/*.sh`, `.gitlab-ci.yml` + `ci/gitlab/*` (plus `.github/workflows/*`) | Runs build → test → publish → record |
+| CI orchestration | `scripts/*.sh`, `.github/workflows/*` | Runs build → test → publish → record |
 | Tests | `internal/**/*_test.go`, `tests/imagetest`, `tests/minecraft`, `tests/security` | `tests/harness` talks to the Docker API the same way Wings does |
 | Deployment | `cmd/ctyl-deploy`, `internal/deploy` | Talks to Pterodactyl/Calagopus client APIs and the node's Docker daemon |
 

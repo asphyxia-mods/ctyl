@@ -41,10 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         line: ${{ fromJSON(inputs.lines) }}
-    outputs:
-      # Matrix jobs cannot export per-entry outputs; each entry uploads a
-      # selected.env artifact instead.
-      done: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,22 +58,18 @@ jobs:
           key: git-${{ matrix.line.major }}-${{ github.run_id }}
           restore-keys: git-${{ matrix.line.major }}-
       - name: Build, inspect and gate
-        id: build
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MAJOR: ${{ matrix.line.major }}
           PREFER_FRESH: ${{ matrix.line.prefer_fresh }}
           CTYL_MINIMUM_RUNTIME: ${{ matrix.line.minimum_runtime }}
         run: |
-          set +e
           args=()
           [[ $PREFER_FRESH == true ]] && args+=(--prefer-fresh)
           scripts/build-line.sh "$MAJOR" "${args[@]}"
-          rc=$?
-          echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          exit $rc
+      - name: Compile runtime probe
+        run: make probe
       - name: Vulnerability scan (fixable critical findings block)
-        if: steps.build.outcome == 'success'
         env:
           MAJOR: ${{ matrix.line.major }}
         run: |
@@ -95,34 +87,34 @@ jobs:
       - name: Record that the scan passed for this digest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: scanned-java_${{ matrix.line.major }}
           path: scanned/
           if-no-files-found: error
-      - name: Compile runtime probe
-        run: |
-          mkdir -p build/probe/classes
-          "$JAVA_HOME_17_X64/bin/javac" --release 8 -Xlint:-options -d build/probe/classes tests/probe/Probe.java
-          printf 'Main-Class: Probe\nPremain-Class: Probe\n' > build/probe/manifest.txt
-          "$JAVA_HOME_17_X64/bin/jar" cfm build/probe/probe.jar build/probe/manifest.txt -C build/probe/classes .
       - name: Upload gate reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: gate-java_${{ matrix.line.major }}
           path: |
             build/java_${{ matrix.line.major }}/selected.env
             build/java_${{ matrix.line.major }}/*/gate.json
+            build/java_${{ matrix.line.major }}/*/grype.txt
+          retention-days: 30
           if-no-files-found: ignore
       - name: Upload candidate
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: java_${{ matrix.line.major }}
           path: |
             build/java_${{ matrix.line.major }}
-            build/packages
+            build/packages/*/*.apk
             build/probe/probe.jar
-          retention-days: 14
+          compression-level: 0
+          retention-days: 3
           if-no-files-found: error
 
   test:
@@ -132,7 +124,7 @@ jobs:
     # others. Each entry fails on its own if its line produced no candidate.
     if: ${{ !cancelled() }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -172,7 +164,7 @@ jobs:
           CTYL_MC_RESULTS: ${{ github.workspace }}/minecraft-results.jsonl
         run: |
           : > "$CTYL_MC_RESULTS"
-          go test -count=1 -timeout 110m -v ./tests/minecraft/
+          go test -count=1 -timeout 170m -v ./tests/minecraft/
           jq -se --arg image "$CTYL_TEST_IMAGE" 'length > 0 and all(.[]; .image == $image)' "$CTYL_MC_RESULTS"
       - name: Record that this line and architecture passed
         run: |
@@ -181,19 +173,21 @@ jobs:
           echo "$INDEX_DIGEST" > "passed/java_${{ matrix.line.major }}-${{ matrix.arch }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: passed-java_${{ matrix.line.major }}-${{ matrix.arch }}
           path: passed/
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: results-java_${{ matrix.line.major }}-${{ matrix.arch }}
           path: minecraft-results.jsonl
           if-no-files-found: ignore
 
   publish:
     name: publish java_${{ matrix.line.major }}
-    if: ${{ inputs.publish && !cancelled() }}
+    if: ${{ inputs.publish && github.ref == 'refs/heads/main' && !cancelled() }}
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -312,12 +306,14 @@ jobs:
             "${{ steps.promote.outputs.promoted }}" "$RUN_URL"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: state-java_${{ matrix.line.major }}
           path: state/
+          if-no-files-found: error
 
   record:
     name: record release state
-    if: inputs.publish && always()
+    if: inputs.publish && github.ref == 'refs/heads/main' && always()
     needs: [build, publish]
     runs-on: ubuntu-24.04
     permissions:
@@ -351,7 +347,7 @@ jobs:
 
   alert:
     name: alert on failure
-    if: failure()
+    if: inputs.publish && github.ref == 'refs/heads/main' && failure()
     needs: [build, test, publish, record]
     runs-on: ubuntu-24.04
     permissions:

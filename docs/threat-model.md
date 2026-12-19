@@ -4,7 +4,7 @@
 
 * **Players and server operators:** World saves, player data, and secrets in server configs (RCON passwords, database credentials, plugin API tokens).
 * **The host node:** Other game servers on the same machine, the container runtime, and Wings/Calagopus along with its panel credentials.
-* **The supply chain:** The images published at `registry.gitlab.com/asphyxiamywife/ctyl:java_N`.
+* **The supply chain:** The images published at `ghcr.io/asphyxia-mods/ctyl:java_N`.
 
 Out of scope for the image itself (covered under residual responsibilities in [deployment.md](deployment.md)): the host OS and kernel, Docker/containerd/runc, the hosting panel and daemon, and the server software or plugins installed by the operator.
 
@@ -75,10 +75,10 @@ The goal of the container layout is to avoid giving an attacker extra tools if t
 | Tampered vendor archive or mirror | Downloaded only from canonical vendor URLs, checked against pinned OpenPGP fingerprints (plus SHA-256 for Temurin), and re-verified inside the `melange` sandbox. |
 | Version string claiming a fix that isn't there | Git commit ancestry check against upstream OpenJDK history ([security-policy.md](security-policy.md)). |
 | Compromised build tools (`apko`, `melange`, `cosign`, `grype`, Go) | Pinned by version and SHA-256 in `scripts/tool-versions.env`; we avoid picking up releases younger than 7 days. |
-| CI pipeline and runner security | GitLab CI runs on a dedicated self-hosted runner VM ([gitlab-ci.md](gitlab-ci.md)) rather than shared runners. Push credentials live only in job env vars, never in git config. Retained GitHub Actions workflows pin actions by commit SHA with minimal `permissions:`. |
-| Reproducibility and build tampering | The publish job rebuilds local packages and the image from scratch using the locked inputs and refuses to sign unless the digest matches the tested image bit-for-bit. Keyless Cosign signatures tie digests to the repo's GitLab OIDC identity. |
+| CI pipeline and runner security | Each job uses a fresh GitHub-hosted runner. Actions are pinned by commit SHA. PR validation has read-only repository access. Only the release workflow on `main` requests publishing credentials. |
+| Reproducibility and build tampering | The publish job rebuilds local packages and the image from scratch using the locked inputs and refuses to sign unless the digest matches the tested image bit-for-bit. Keyless Cosign signatures tie digests to the repo's GitHub Actions OIDC identity. |
 | Registry tampering or tag swaps | Users can verify Cosign signatures and attestations by digest; `ctyl-deploy` cross-checks `release-state` against the live registry and can enforce `cosign verify`. |
-| Long-lived credentials | Registry pushes use the job's short-lived `CI_JOB_TOKEN`, signing uses GitLab OIDC (`SIGSTORE_ID_TOKEN`) with Fulcio/Rekor, and the local `melange` signing key is generated fresh per run. The only stored CI secret is `CTYL_GITLAB_TOKEN` (masked, protected, scoped to `api` and `write_repository`) for pushing `release-state`/README updates and managing alert issues. |
+| Long-lived credentials | Jobs use short-lived `GITHUB_TOKEN` permissions for GHCR, branch updates, dispatch and issues. Keyless signing uses GitHub Actions OIDC with Fulcio/Rekor. Each build generates an ephemeral local package signing key. |
 | Malicious `SOURCE` field in a JDK `release` file | Only 7–40 hex commit IDs are accepted, and `git` is called with `--end-of-options`. |
 
 ## Remaining risks and assumptions
@@ -86,6 +86,6 @@ The goal of the container layout is to avoid giving an attacker extra tools if t
 * We trust Wolfi's signing key and that Wolfi's `SOURCE` metadata accurately reflects what was built. A patched build (`+`) could theoretically revert an upstream fix; Wolfi's patches are public in `wolfi-dev/os`, though the gate doesn't audit them automatically.
 * Vendor OpenPGP keys are trusted once pinned; rotating them requires a reviewed commit.
 * Wolfi's JRE pulls in X11 and ALSA client libraries. They aren't loaded on headless Minecraft servers, though they still show up in vulnerability scans.
-* The self-hosted GitLab runner VM is part of the trusted computing base. Because `ci` (branch/MR), build, test, and publish jobs share the same VM and `.cache/` directory ([gitlab-ci.md](gitlab-ci.md)), untrusted external merge requests must not run on this runner, and the bit-for-bit rebuild check catches nondeterminism and external tampering rather than a persistent compromise of the runner VM itself.
+* GitHub Actions, the hosted runner images, and the repository’s workflow definitions are trusted. The separate publish job checks reproducibility and verifies the tested digest. Review changes to release scripts and workflows before merging them into `main`.
 * Upstream release checks run every 15 minutes at best, and the single-slot CI runner can delay the triggered pipeline behind running jobs. If the probe stops (a failed unit on the runner VM), detection falls back to the 6-hourly schedule.
 * Running Minecraft servers don't get new images until they restart (see [deployment.md](deployment.md)).

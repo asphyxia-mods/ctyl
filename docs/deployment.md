@@ -6,12 +6,12 @@ Point the egg's `docker_images` list at the image tags (both Pterodactyl and Cal
 
 ```json
 "docker_images": {
-  "Java 27": "registry.gitlab.com/asphyxiamywife/ctyl:java_27",
-  "Java 25": "registry.gitlab.com/asphyxiamywife/ctyl:java_25",
-  "Java 21": "registry.gitlab.com/asphyxiamywife/ctyl:java_21",
-  "Java 17": "registry.gitlab.com/asphyxiamywife/ctyl:java_17",
-  "Java 11": "registry.gitlab.com/asphyxiamywife/ctyl:java_11",
-  "Java 8":  "registry.gitlab.com/asphyxiamywife/ctyl:java_8"
+  "Java 27": "ghcr.io/asphyxia-mods/ctyl:java_27",
+  "Java 25": "ghcr.io/asphyxia-mods/ctyl:java_25",
+  "Java 21": "ghcr.io/asphyxia-mods/ctyl:java_21",
+  "Java 17": "ghcr.io/asphyxia-mods/ctyl:java_17",
+  "Java 11": "ghcr.io/asphyxia-mods/ctyl:java_11",
+  "Java 8":  "ghcr.io/asphyxia-mods/ctyl:java_8"
 }
 ```
 
@@ -45,21 +45,21 @@ Because of this, publishing a new image doesn't update running servers, and rest
 Build the tool with `go build ./cmd/ctyl-deploy`. It talks to the panels' client APIs (`/api/client`) using a client API key. On Pterodactyl, `rollout` queries `?type=admin-all` by default (which requires a root-admin client key); pass `--own-servers` to list only servers owned by a non-admin key. Store the key in a file or in `CTYL_PANEL_TOKEN` rather than passing it on the command line.
 
 ```sh
-STATE=https://gitlab.com/asphyxiamywife/ctyl/-/raw/release-state/state
+STATE=https://raw.githubusercontent.com/asphyxia-mods/ctyl/release-state/state
 
 # On a node: list containers running outdated digests and why they're outdated
-ctyl-deploy status --repo registry.gitlab.com/asphyxiamywife/ctyl --state-url $STATE
+ctyl-deploy status --repo ghcr.io/asphyxia-mods/ctyl --state-url $STATE
 
 # On a node: pre-pull and verify digests ahead of a maintenance window
-ctyl-deploy prefetch --repo registry.gitlab.com/asphyxiamywife/ctyl --state-url $STATE \
-    --verify-identity '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
-    --verify-issuer https://gitlab.com
+ctyl-deploy prefetch --repo ghcr.io/asphyxia-mods/ctyl --state-url $STATE \
+    --verify-identity '^https://github\.com/asphyxia-mods/ctyl/\.github/workflows/pipeline\.yml@refs/heads/main$' \
+    --verify-issuer https://token.actions.githubusercontent.com
 
 # Roll out updates (prompts for confirmation, updates one server at a time, stops on first failure)
 ctyl-deploy rollout --panel pterodactyl --url https://panel.example.com \
-    --token-file /etc/ctyl/panel.key --repo registry.gitlab.com/asphyxiamywife/ctyl --state-url $STATE \
-    --verify-identity '^https://gitlab\.com/asphyxiamywife/ctyl//[^@]+@refs/heads/main$' \
-    --verify-issuer https://gitlab.com \
+    --token-file /etc/ctyl/panel.key --repo ghcr.io/asphyxia-mods/ctyl --state-url $STATE \
+    --verify-identity '^https://github\.com/asphyxia-mods/ctyl/\.github/workflows/pipeline\.yml@refs/heads/main$' \
+    --verify-issuer https://token.actions.githubusercontent.com \
     --node --backup --window "Sat,Sun 04:00-06:00" --timezone Europe/Berlin
 ```
 
@@ -112,7 +112,7 @@ docker run -d --name mc --read-only --tmpfs /tmp:rw,exec,nosuid,size=256m \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 \
   --memory 4g -p 25565:25565 -v /srv/mc:/home/container -it \
   -e 'STARTUP=java -Xms128M -XX:MaxRAMPercentage=95.0 -jar {{SERVER_JARFILE}}' \
-  -e SERVER_JARFILE=server.jar registry.gitlab.com/asphyxiamywife/ctyl:java_21@sha256:…
+  -e SERVER_JARFILE=server.jar ghcr.io/asphyxia-mods/ctyl:java_21@sha256:…
 docker stop -t 120 mc   # SIGTERM triggers the JVM shutdown hook, which saves the world
 ```
 

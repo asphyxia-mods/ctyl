@@ -11,7 +11,7 @@
 | GraalVM CE | GPLv2+CPE | Follows Oracle's GraalVM schedule, lagging OpenJDK CPUs (Java4Shell fix unconfirmed for GraalVM) | SHA-256 | glibc | Not used; no proven Minecraft benefit worth a slower security path |
 | Oracle JDK / Oracle GraalVM | NFTC/GFTC terms restrict redistribution in public images | Fast | Signed | glibc | Excluded without separate license review |
 
-A line published from a vendor build is rebuilt when that vendor ships a newer release, so the next plan tries Wolfi first again. The release probe ([gitlab-ci.md](gitlab-ci.md#release-probe)) starts that plan as soon as the release appears.
+A line published from a vendor build is rebuilt when that vendor ships a newer release, so the next plan tries Wolfi first again. The release probe ([operations.md](operations.md#release-probe)) starts that plan as soon as the release appears.
 
 To add another vendor, implement a new `kind` in `internal/vendor` and add its pinned key fingerprint to `policy/distributions.yaml`.
 

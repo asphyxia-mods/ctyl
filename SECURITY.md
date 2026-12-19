@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you find a security issue in the launcher, build pipeline, release gate, or published images, please report it privately by opening a **confidential issue** on GitLab (**Issues → New issue** with *Turn on confidentiality* checked). Please don't open a public issue.
+If you find a security issue in the launcher, build pipeline, release gate, or published images, please report it privately using [GitHub private vulnerability reporting](https://github.com/asphyxia-mods/ctyl/security/advisories/new). Please don't open a public issue.
 
 Vulnerabilities in the JDK itself, Wolfi packages, Minecraft server software, or the hosting panels should be reported upstream, though feel free to let us know too so we can add an advisory to `policy/advisories/`.
 

@@ -46,14 +46,14 @@ if [[ -n ${CTYL_COSIGN_KEY:-} ]]; then
   [[ -n ${CTYL_SIGNER_IDENTITY:-} ]] || cosign_verify_args=("${cosign_registry_args[@]}"
     --key "${CTYL_COSIGN_PUBLIC_KEY:-${CTYL_COSIGN_KEY%.key}.pub}" --insecure-ignore-tlog=true)
 fi
-project_url=${CI_PROJECT_URL:-${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-local/ctyl}}
+project_url=${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-local/ctyl}
 gate_type="$project_url/attestations/security-gate/v1"
 
 # Orders releases for promotion; a re-run or retried job keeps it.
-ci_run_id=${GITHUB_RUN_ID:-${CI_PIPELINE_ID:-0}}
+ci_run_id=${GITHUB_RUN_ID:-0}
 
 # Where scripts write key=value results for later CI steps.
-step_output=${GITHUB_OUTPUT:-${CTYL_STEP_OUTPUT:-/dev/stdout}}
+step_output=${GITHUB_OUTPUT:-/dev/stdout}
 
 bot_git_identity=(-c "user.name=${CTYL_BOT_NAME:-github-actions[bot]}"
   -c "user.email=${CTYL_BOT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}")
