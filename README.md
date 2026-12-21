@@ -33,7 +33,7 @@ Java 22, 23, 24, and 26 are end of life and aren't built. Tags never change to a
 ### Release status
 
 <!-- ctyl:status:begin -->
-_Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree/release-state) branch by the release pipeline. Last publication: 2026-12-21 17:26 UTC._
+_Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree/release-state) branch by the release pipeline. Last publication: 2026-12-21 17:51 UTC._
 
 | Image | Java (release date) | Status | Change since previous image | Container built | Image published | Digest |
 |---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ _Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree
 | `ghcr.io/asphyxia-mods/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | wolfi Java package updated; Wolfi dependencies updated; image/launcher sources updated; Java runtime/source unchanged | 2026-12-19 21:33 UTC | [2026-12-19 21:46 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) | `sha256:144147a6b547` |
 | `ghcr.io/asphyxia-mods/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r3)<br>2026-11-17 | ✅ verified | wolfi Java package updated; Wolfi dependencies updated; image/launcher sources updated; Java runtime/source unchanged | 2026-12-19 21:33 UTC | [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) | `sha256:2526f4f65567` |
 | `ghcr.io/asphyxia-mods/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r3)<br>2026-11-17 | ✅ verified | wolfi Java package updated; Java runtime/source unchanged | 2026-12-21 17:14 UTC | [2026-12-21 17:26 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50854457973) | `sha256:5c27075ee245` |
-| `ghcr.io/asphyxia-mods/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r3)<br>2026-11-17 | ✅ verified | wolfi Java package updated; Wolfi dependencies updated; image/launcher sources updated; Java runtime/source unchanged | 2026-12-19 21:33 UTC | [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) | `sha256:04aca0843690` |
+| `ghcr.io/asphyxia-mods/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r4)<br>2026-11-17 | ✅ verified | wolfi Java package updated; Java runtime/source unchanged | 2026-12-21 17:34 UTC | [2026-12-21 17:51 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50857385335) | `sha256:b0e8dcf214bc` |
 | `ghcr.io/asphyxia-mods/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r2)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; image/launcher sources updated; Java runtime/source unchanged | 2026-12-19 21:33 UTC | [2026-12-19 21:46 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) | `sha256:80a6cce9290d` |
 
 <details><summary>Changelog (last 5 image changes per tag)</summary>
@@ -65,6 +65,7 @@ _Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree
 
 **`java_25`**
 
+- [2026-12-21 17:51 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50857385335) `sha256:b0e8dcf214bc`: wolfi Java package 25.0.5.1-r3 → 25.0.5.1-r4
 - [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:04aca0843690`: wolfi Java package 25.0.5.1-r2 → 25.0.5.1-r3; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
 
 **`java_27`**
@@ -82,7 +83,7 @@ ghcr.io/asphyxia-mods/ctyl:java_8@sha256:dc1e95a30879d1f3d056ccf211fdd8685f5ab10
 ghcr.io/asphyxia-mods/ctyl:java_11@sha256:144147a6b547598c8f6dbd661415a3058e22b8a7c42cd411b340b24a12756d94
 ghcr.io/asphyxia-mods/ctyl:java_17@sha256:2526f4f6556712094aa399c7c41c68b9d95b8a8cebce591530c9700046a99922
 ghcr.io/asphyxia-mods/ctyl:java_21@sha256:5c27075ee24519b38c7cf36acaf67091cc9f8bc192445b734b723c8e84f60202
-ghcr.io/asphyxia-mods/ctyl:java_25@sha256:04aca08436906ecad34245817c9224a0e412dc7e0706d593bd4dea88886001a2
+ghcr.io/asphyxia-mods/ctyl:java_25@sha256:b0e8dcf214bcc7be7941de35750c03f5c7fb2105dd3b94520132dd89de6aa3f8
 ghcr.io/asphyxia-mods/ctyl:java_27@sha256:80a6cce9290dd58545e01ebc60f58e58c87c5849c3b04be66392145fd1116724
 ```
 
