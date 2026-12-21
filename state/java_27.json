@@ -1,19 +1,27 @@
 {
   "line": 27,
   "tag": "java_27",
-  "digest": "sha256:10b6a2d46b6c2b00f8a004d5636794ab481764c3697ad697a1c98216f2fed5dc",
+  "digest": "sha256:c2f9396254f6afde1f12bea7b9ee8a92e10a2064581d28ebffac069cff878958",
   "immutable_tags": [
-    "java_27-wolfi-27.0.1.1-r3-10b6a2d46b6c"
+    "java_27-wolfi-27.0.1.1-r3-c2f9396254f6"
   ],
   "distribution": "wolfi",
   "distribution_version": "27.0.1.1-r3",
   "runtime_version": "27.0.1.1+-wolfi-r3",
   "java_release_date": "2026-11-17",
   "rebuild_reasons": [
-    "wolfi Java package updated",
+    "Wolfi dependencies updated",
     "Java runtime/source unchanged"
   ],
   "changelog": [
+    {
+      "published_at": "2026-12-21T20:58:25Z",
+      "digest": "sha256:c2f9396254f6afde1f12bea7b9ee8a92e10a2064581d28ebffac069cff878958",
+      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371",
+      "changes": [
+        "glibc-2.44 2.44-r38 → 2.44-r39"
+      ]
+    },
     {
       "published_at": "2026-12-21T18:10:49Z",
       "digest": "sha256:10b6a2d46b6c2b00f8a004d5636794ab481764c3697ad697a1c98216f2fed5dc",
@@ -45,9 +53,9 @@
   ],
   "source_commit": "03d8fb0da157ce832839b05c99f2c9f78de25cb8",
   "source_repo": "https://github.com/openjdk/jdk27u",
-  "inputs_digest": "sha256:7427b0bcea33c705af897f74676484d24ac5fe5b7eec4017962480c561c3a7d2",
+  "inputs_digest": "sha256:ad17a6328d156fa29e101c23b1f249a48007c8cfe5f3a6e050e566b392c7b1ea",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 50863045978,
+  "gate_run_id": 50893971371,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -66,11 +74,11 @@
   "upstream_latest_ga_date": "2026-11-17T17:57:13Z",
   "behind_upstream": false,
   "revision": "5ab4c2ecd59231575fb5a6e144f04dc44de14b51",
-  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50863045978",
-  "built_at": "2026-12-21T18:00:40Z",
-  "published_at": "2026-12-21T18:10:49Z",
-  "latency_hours": 816.2,
-  "checked_at": "2026-12-21T18:10:49Z",
+  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371",
+  "built_at": "2026-12-21T20:45:29Z",
+  "published_at": "2026-12-21T20:58:25Z",
+  "latency_hours": 819,
+  "checked_at": "2026-12-21T20:58:25Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
@@ -84,11 +92,11 @@
       "fontconfig-config=2.18.4-r0",
       "freetype=2.15.0-r0",
       "giflib=6.1.3-r5",
-      "glibc-2.44=2.44-r38",
-      "glibc-2.44-locale-posix=2.44-r38",
+      "glibc-2.44=2.44-r39",
+      "glibc-2.44-locale-posix=2.44-r39",
       "java-cacerts=20261118-r0",
       "java-common-jre=0.2-r5",
-      "ld-linux-2.44=2.44-r38",
+      "ld-linux-2.44=2.44-r39",
       "libbrotlicommon1=1.2.1-r4",
       "libbrotlidec1=1.2.1-r4",
       "libbrotlienc1=1.2.1-r4",
@@ -138,11 +146,11 @@
       "fontconfig-config=2.18.4-r0",
       "freetype=2.15.0-r0",
       "giflib=6.1.3-r5",
-      "glibc-2.44=2.44-r38",
-      "glibc-2.44-locale-posix=2.44-r38",
+      "glibc-2.44=2.44-r39",
+      "glibc-2.44-locale-posix=2.44-r39",
       "java-cacerts=20261118-r0",
       "java-common-jre=0.2-r5",
-      "ld-linux-2.44=2.44-r38",
+      "ld-linux-2.44=2.44-r39",
       "libbrotlicommon1=1.2.1-r4",
       "libbrotlidec1=1.2.1-r4",
       "libbrotlienc1=1.2.1-r4",
