@@ -1,21 +1,27 @@
 {
   "line": 21,
   "tag": "java_21",
-  "digest": "sha256:e3fa83f451d344f9f8751a281217b9c8ca0ffccdecd1862fa159ca408a355a60",
+  "digest": "sha256:5c27075ee24519b38c7cf36acaf67091cc9f8bc192445b734b723c8e84f60202",
   "immutable_tags": [
-    "java_21-wolfi-21.0.13.1-r2-e3fa83f451d3"
+    "java_21-wolfi-21.0.13.1-r3-5c27075ee245"
   ],
   "distribution": "wolfi",
-  "distribution_version": "21.0.13.1-r2",
-  "runtime_version": "21.0.13.1+-wolfi-r2",
+  "distribution_version": "21.0.13.1-r3",
+  "runtime_version": "21.0.13.1+-wolfi-r3",
   "java_release_date": "2026-11-17",
   "rebuild_reasons": [
     "wolfi Java package updated",
-    "Wolfi dependencies updated",
-    "image/launcher sources updated",
     "Java runtime/source unchanged"
   ],
   "changelog": [
+    {
+      "published_at": "2026-12-21T17:26:56Z",
+      "digest": "sha256:5c27075ee24519b38c7cf36acaf67091cc9f8bc192445b734b723c8e84f60202",
+      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50854457973",
+      "changes": [
+        "wolfi Java package 21.0.13.1-r2 → 21.0.13.1-r3"
+      ]
+    },
     {
       "published_at": "2026-12-19T21:45:26Z",
       "digest": "sha256:e3fa83f451d344f9f8751a281217b9c8ca0ffccdecd1862fa159ca408a355a60",
@@ -40,9 +46,9 @@
   ],
   "source_commit": "7a7090bd432d6e8b4e6106593957513a84e7add4",
   "source_repo": "https://github.com/openjdk/jdk21u",
-  "inputs_digest": "sha256:b45c7dff089447d0ec7c2981ed86d0c417366c7ae7801e9f9af3d3c50725fbc6",
+  "inputs_digest": "sha256:8a7a250472a0515975233c183606eaeb8d3e61673bdfddd13dc5779e35edc083",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 50788436714,
+  "gate_run_id": 50854457973,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -61,11 +67,11 @@
   "upstream_latest_ga_date": "2026-11-16T00:54:58+01:00",
   "behind_upstream": false,
   "revision": "5ab4c2ecd59231575fb5a6e144f04dc44de14b51",
-  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229",
-  "built_at": "2026-12-19T21:34:34Z",
-  "published_at": "2026-12-19T21:45:26Z",
-  "latency_hours": 813.8,
-  "checked_at": "2026-12-21T11:32:07Z",
+  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50854457973",
+  "built_at": "2026-12-21T17:14:56Z",
+  "published_at": "2026-12-21T17:26:56Z",
+  "latency_hours": 857.5,
+  "checked_at": "2026-12-21T17:26:56Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
@@ -112,9 +118,9 @@
       "libxrender1=0.9.13-r2",
       "libxtst=1.2.6-r2",
       "libxtst6=1.2.6-r2",
-      "openjdk-21-default-jvm=21.0.13.1-r2",
-      "openjdk-21-jre=21.0.13.1-r2",
-      "openjdk-21-jre-headless=21.0.13.1-r2",
+      "openjdk-21-default-jvm=21.0.13.1-r3",
+      "openjdk-21-jre=21.0.13.1-r3",
+      "openjdk-21-jre-headless=21.0.13.1-r3",
       "openssl-3.6-libcrypto=3.6.5-r10",
       "openssl-3.6-libssl=3.6.5-r10",
       "openssl-4.0-libcrypto=4.0.4-r6",
@@ -172,9 +178,9 @@
       "libxrender1=0.9.13-r2",
       "libxtst=1.2.6-r2",
       "libxtst6=1.2.6-r2",
-      "openjdk-21-default-jvm=21.0.13.1-r2",
-      "openjdk-21-jre=21.0.13.1-r2",
-      "openjdk-21-jre-headless=21.0.13.1-r2",
+      "openjdk-21-default-jvm=21.0.13.1-r3",
+      "openjdk-21-jre=21.0.13.1-r3",
+      "openjdk-21-jre-headless=21.0.13.1-r3",
       "openssl-3.6-libcrypto=3.6.5-r10",
       "openssl-3.6-libssl=3.6.5-r10",
       "openssl-4.0-libcrypto=4.0.4-r6",
