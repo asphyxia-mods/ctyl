@@ -47,7 +47,7 @@
   "source_repo": "https://github.com/openjdk/jdk8u",
   "inputs_digest": "sha256:f29e6c39849d7a1cabd29dae91a11eceba585cea90964c832b0e13da072b55ca",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 50893971371,
+  "gate_run_id": 51038664726,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -70,7 +70,7 @@
   "built_at": "2026-12-21T20:45:38Z",
   "published_at": "2026-12-21T20:57:14Z",
   "latency_hours": 816.9,
-  "checked_at": "2026-12-21T20:57:14Z",
+  "checked_at": "2026-12-22T11:07:46Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
