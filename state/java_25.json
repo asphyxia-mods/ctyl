@@ -1,9 +1,9 @@
 {
   "line": 25,
   "tag": "java_25",
-  "digest": "sha256:41558de2116c18c0ec6025977ea6452a80140246c52ed79d8a84749500d1f685",
+  "digest": "sha256:7925cdf0de4412722a0918f9a8abfd580cad191846c79b959a03701806256255",
   "immutable_tags": [
-    "java_25-wolfi-25.0.5.1-r4-41558de2116c"
+    "java_25-wolfi-25.0.5.1-r4-7925cdf0de44"
   ],
   "distribution": "wolfi",
   "distribution_version": "25.0.5.1-r4",
@@ -14,6 +14,14 @@
     "Java runtime/source unchanged"
   ],
   "changelog": [
+    {
+      "published_at": "2026-12-22T19:12:37Z",
+      "digest": "sha256:7925cdf0de4412722a0918f9a8abfd580cad191846c79b959a03701806256255",
+      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057",
+      "changes": [
+        "openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0"
+      ]
+    },
     {
       "published_at": "2026-12-21T20:58:20Z",
       "digest": "sha256:41558de2116c18c0ec6025977ea6452a80140246c52ed79d8a84749500d1f685",
@@ -54,9 +62,9 @@
   ],
   "source_commit": "d748fac9683a445a8d76c40f132a83604df82efb",
   "source_repo": "https://github.com/openjdk/jdk25u",
-  "inputs_digest": "sha256:b556f726e317a5eef5be5182dc05c30f0dd50e6989d258a1e22e396673bce086",
+  "inputs_digest": "sha256:3f41287eb13328a230c56b65bdd350a3d89f30e297aedbcec4e076ed8ba1ad87",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 51038664726,
+  "gate_run_id": 51141877057,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -75,11 +83,11 @@
   "upstream_latest_ga_date": "2026-11-16T00:54:57+01:00",
   "behind_upstream": false,
   "revision": "5ab4c2ecd59231575fb5a6e144f04dc44de14b51",
-  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371",
-  "built_at": "2026-12-21T20:45:41Z",
-  "published_at": "2026-12-21T20:58:20Z",
-  "latency_hours": 861.1,
-  "checked_at": "2026-12-22T11:07:22Z",
+  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057",
+  "built_at": "2026-12-22T19:00:32Z",
+  "published_at": "2026-12-22T19:12:37Z",
+  "latency_hours": 883.3,
+  "checked_at": "2026-12-22T19:12:37Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
@@ -125,8 +133,8 @@
       "openjdk-25-jre-headless=25.0.5.1-r4",
       "openssl-3.6-libcrypto=3.6.5-r10",
       "openssl-3.6-libssl=3.6.5-r10",
-      "openssl-4.0-libcrypto=4.0.4-r6",
-      "openssl-4.0-libssl=4.0.4-r6",
+      "openssl-4.0-libcrypto=4.0.5_git20261222-r0",
+      "openssl-4.0-libssl=4.0.5_git20261222-r0",
       "openssl-provider-legacy-allowed=4.1.1-r1",
       "p11-kit=0.26.6-r0",
       "p11-kit-trust=0.26.6-r0",
@@ -179,8 +187,8 @@
       "openjdk-25-jre-headless=25.0.5.1-r4",
       "openssl-3.6-libcrypto=3.6.5-r10",
       "openssl-3.6-libssl=3.6.5-r10",
-      "openssl-4.0-libcrypto=4.0.4-r6",
-      "openssl-4.0-libssl=4.0.4-r6",
+      "openssl-4.0-libcrypto=4.0.5_git20261222-r0",
+      "openssl-4.0-libssl=4.0.5_git20261222-r0",
       "openssl-provider-legacy-allowed=4.1.1-r1",
       "p11-kit=0.26.6-r0",
       "p11-kit-trust=0.26.6-r0",
