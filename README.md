@@ -33,49 +33,55 @@ Java 22, 23, 24, and 26 are end of life and aren't built. Tags never change to a
 ### Release status
 
 <!-- ctyl:status:begin -->
-_Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree/release-state) branch by the release pipeline. Last publication: 2026-12-21 20:58 UTC._
+_Generated from the [`release-state`](https://github.com/asphyxia-mods/ctyl/tree/release-state) branch by the release pipeline. Last publication: 2026-12-22 19:13 UTC._
 
 | Image | Java (release date) | Status | Change since previous image | Container built | Image published | Digest |
 |---|---|---|---|---|---|---|
-| `ghcr.io/asphyxia-mods/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r1)<br>unknown | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-21 20:45 UTC | [2026-12-21 20:57 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) | `sha256:4171e1984607` |
-| `ghcr.io/asphyxia-mods/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-21 20:44 UTC | [2026-12-21 20:56 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) | `sha256:da52382f2449` |
-| `ghcr.io/asphyxia-mods/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r4)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-21 20:44 UTC | [2026-12-21 20:58 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) | `sha256:77454e507af5` |
-| `ghcr.io/asphyxia-mods/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r3)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-21 20:43 UTC | [2026-12-21 20:56 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) | `sha256:00a0e37ee553` |
-| `ghcr.io/asphyxia-mods/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r4)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-21 20:45 UTC | [2026-12-21 20:58 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) | `sha256:41558de2116c` |
-| `ghcr.io/asphyxia-mods/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r3)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-21 20:45 UTC | [2026-12-21 20:58 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) | `sha256:c2f9396254f6` |
+| `ghcr.io/asphyxia-mods/ctyl:java_8` | 1.8.0_514 (wolfi 8.514-r1)<br>unknown | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-22 19:00 UTC | [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) | `sha256:12723fc79eec` |
+| `ghcr.io/asphyxia-mods/ctyl:java_11` | 11.0.33.1 (wolfi 11.0.33.1-r1)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-22 18:59 UTC | [2026-12-22 19:13 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) | `sha256:a89fd10371f9` |
+| `ghcr.io/asphyxia-mods/ctyl:java_17` | 17.0.21.1 (wolfi 17.0.21.1-r4)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-22 18:59 UTC | [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) | `sha256:761f64eba8ec` |
+| `ghcr.io/asphyxia-mods/ctyl:java_21` | 21.0.13.1 (wolfi 21.0.13.1-r3)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-22 19:00 UTC | [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) | `sha256:83d666ef0589` |
+| `ghcr.io/asphyxia-mods/ctyl:java_25` | 25.0.5.1 (wolfi 25.0.5.1-r4)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-22 19:00 UTC | [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) | `sha256:7925cdf0de44` |
+| `ghcr.io/asphyxia-mods/ctyl:java_27` | 27.0.1.1 (wolfi 27.0.1.1-r3)<br>2026-11-17 | ✅ verified | Wolfi dependencies updated; Java runtime/source unchanged | 2026-12-22 19:00 UTC | [2026-12-22 19:13 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) | `sha256:510abe0adadd` |
 
 <details><summary>Changelog (last 5 image changes per tag)</summary>
 
 **`java_8`**
 
+- [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) `sha256:12723fc79eec`: openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0
 - [2026-12-21 20:57 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) `sha256:4171e1984607`: glibc-2.44 2.44-r38 → 2.44-r39
 - [2026-12-19 21:44 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:dc1e95a30879`: wolfi Java package 8.514-r0 → 8.514-r1; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; added wolfi-openssl-cbom 1-r0; and 1 more package changes
 
 **`java_11`**
 
+- [2026-12-22 19:13 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) `sha256:a89fd10371f9`: openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0
 - [2026-12-21 20:56 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) `sha256:da52382f2449`: glibc-2.44 2.44-r38 → 2.44-r39
 - [2026-12-19 21:46 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:144147a6b547`: wolfi Java package 11.0.33.1-r0 → 11.0.33.1-r1; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
 
 **`java_17`**
 
+- [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) `sha256:761f64eba8ec`: openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0
 - [2026-12-21 20:58 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) `sha256:77454e507af5`: glibc-2.44 2.44-r38 → 2.44-r39
 - [2026-12-21 19:10 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50874333815) `sha256:2d537cf827d4`: wolfi Java package 17.0.21.1-r3 → 17.0.21.1-r4
 - [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:2526f4f65567`: wolfi Java package 17.0.21.1-r1 → 17.0.21.1-r3; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
 
 **`java_21`**
 
+- [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) `sha256:83d666ef0589`: openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0
 - [2026-12-21 20:56 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) `sha256:00a0e37ee553`: glibc-2.44 2.44-r38 → 2.44-r39
 - [2026-12-21 17:26 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50854457973) `sha256:5c27075ee245`: wolfi Java package 21.0.13.1-r2 → 21.0.13.1-r3
 - [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:e3fa83f451d3`: wolfi Java package 21.0.13.1-r1 → 21.0.13.1-r2; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
 
 **`java_25`**
 
+- [2026-12-22 19:12 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) `sha256:7925cdf0de44`: openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0
 - [2026-12-21 20:58 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) `sha256:41558de2116c`: glibc-2.44 2.44-r38 → 2.44-r39
 - [2026-12-21 17:51 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50857385335) `sha256:b0e8dcf214bc`: wolfi Java package 25.0.5.1-r3 → 25.0.5.1-r4
 - [2026-12-19 21:45 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:04aca0843690`: wolfi Java package 25.0.5.1-r2 → 25.0.5.1-r3; added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
 
 **`java_27`**
 
+- [2026-12-22 19:13 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/51141877057) `sha256:510abe0adadd`: openssl-4.0 4.0.4-r6 → 4.0.5_git20261222-r0
 - [2026-12-21 20:58 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50893971371) `sha256:c2f9396254f6`: glibc-2.44 2.44-r38 → 2.44-r39
 - [2026-12-21 18:10 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50863045978) `sha256:10b6a2d46b6c`: wolfi Java package 27.0.1.1-r2 → 27.0.1.1-r3
 - [2026-12-19 21:46 UTC](https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229) `sha256:80a6cce9290d`: added PQC-MLDSA 1-r0; added PQC-MLKEM 1-r0; added PQC-RFC-10024 1-r0; added PQC-SLHDSA 1-r0; ca-certificates 20261020-r1 → 20261118-r0; glibc-2.44 2.44-r31 → 2.44-r38; libffi 3.8.2-r0 → 3.8.3-r0; libjpeg-turbo 3.2.1-r1 → 3.2.2-r0; openssl 3.6.5-r7 → 3.6.5-r10; openssl-4.0 4.0.3-r8 → 4.0.4-r6; openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1; ttf-dejavu 2.37-r10 → 2.37-r11; and 2 more package changes
@@ -87,12 +93,12 @@ Java release date is JAVA_VERSION_DATE reported by the bundled runtime, not the 
 <details><summary>Pinned references (exact digests)</summary>
 
 ```
-ghcr.io/asphyxia-mods/ctyl:java_8@sha256:4171e198460723c218b3ab223967e0cc838b62a80048c428a775be690333c0ea
-ghcr.io/asphyxia-mods/ctyl:java_11@sha256:da52382f2449fdf6ec2a9fb9999685a4b40a15071c5a894d225236a18cb8e673
-ghcr.io/asphyxia-mods/ctyl:java_17@sha256:77454e507af5b5993d422a8bdfa6b2e06c13d4fc56010c99bd81cf3d545bf546
-ghcr.io/asphyxia-mods/ctyl:java_21@sha256:00a0e37ee553a5305a0776668bf9c0ba581894d51304410e2f4a3a7c5d788e7a
-ghcr.io/asphyxia-mods/ctyl:java_25@sha256:41558de2116c18c0ec6025977ea6452a80140246c52ed79d8a84749500d1f685
-ghcr.io/asphyxia-mods/ctyl:java_27@sha256:c2f9396254f6afde1f12bea7b9ee8a92e10a2064581d28ebffac069cff878958
+ghcr.io/asphyxia-mods/ctyl:java_8@sha256:12723fc79eeccfdd644b6355d01a9c9c7632c7d0c770a88ddeaedb477ef0ac00
+ghcr.io/asphyxia-mods/ctyl:java_11@sha256:a89fd10371f967be0a0923cb3e9e2e80f03371aba1b28c60b5746bcf9c0b4e98
+ghcr.io/asphyxia-mods/ctyl:java_17@sha256:761f64eba8ec3fe9cdf0a6b147d4bb96c919764f37e757bbeb9be4bbb95698e5
+ghcr.io/asphyxia-mods/ctyl:java_21@sha256:83d666ef0589ace9eeeff77d6e111cd118a8578d7dd43ae35e2c456559d4eb82
+ghcr.io/asphyxia-mods/ctyl:java_25@sha256:7925cdf0de4412722a0918f9a8abfd580cad191846c79b959a03701806256255
+ghcr.io/asphyxia-mods/ctyl:java_27@sha256:510abe0adadde629c884e60295227689feedfb7cb40ec52332c244554bc63afe
 ```
 
 </details>
