@@ -63,7 +63,7 @@
   "source_repo": "https://github.com/openjdk/jdk27u",
   "inputs_digest": "sha256:f622a564cfeca2029870106a259e257787786535a72865270b8eccb391a8b949",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 51141877057,
+  "gate_run_id": 51315371472,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -86,7 +86,7 @@
   "built_at": "2026-12-22T19:00:30Z",
   "published_at": "2026-12-22T19:13:07Z",
   "latency_hours": 841.3,
-  "checked_at": "2026-12-22T19:13:07Z",
+  "checked_at": "2026-12-23T11:17:12Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
