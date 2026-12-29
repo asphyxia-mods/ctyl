@@ -59,7 +59,7 @@
   "source_repo": "https://github.com/openjdk/jdk11u",
   "inputs_digest": "sha256:11ac72e57365f0901c6fbe9a86367711841c2fd59203d7cb3e516652b1d34981",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 52478929070,
+  "gate_run_id": 52513418209,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -82,7 +82,7 @@
   "built_at": "2026-12-29T08:15:10Z",
   "published_at": "2026-12-29T08:25:56Z",
   "latency_hours": 996.1,
-  "checked_at": "2026-12-29T08:25:56Z",
+  "checked_at": "2026-12-29T12:02:47Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",

@@ -59,7 +59,7 @@
   "source_repo": "https://github.com/openjdk/jdk17u",
   "inputs_digest": "sha256:fc75522438e1de32ef4669b8ca228fdd041d721f534fc5b63c5ced6272dd6ac9",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 52478929070,
+  "gate_run_id": 52513418209,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -82,7 +82,7 @@
   "built_at": "2026-12-29T08:15:40Z",
   "published_at": "2026-12-29T08:25:42Z",
   "latency_hours": 1040.5,
-  "checked_at": "2026-12-29T08:25:42Z",
+  "checked_at": "2026-12-29T12:02:10Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
