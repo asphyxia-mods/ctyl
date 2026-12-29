@@ -1,9 +1,9 @@
 {
   "line": 11,
   "tag": "java_11",
-  "digest": "sha256:d7434fe3aefdf89acc02d5a0d7920992ecaa3e63688d58f4dcebdf2a4ce5fc76",
+  "digest": "sha256:d567e9b7e065a8f0d642ae52b0fd602cc4340abb96ef568ae1fda403c90ebeb9",
   "immutable_tags": [
-    "java_11-wolfi-11.0.33.1-r1-d7434fe3aefd"
+    "java_11-wolfi-11.0.33.1-r1-d567e9b7e065"
   ],
   "distribution": "wolfi",
   "distribution_version": "11.0.33.1-r1",
@@ -14,6 +14,14 @@
     "Java runtime/source unchanged"
   ],
   "changelog": [
+    {
+      "published_at": "2026-12-29T08:25:56Z",
+      "digest": "sha256:d567e9b7e065a8f0d642ae52b0fd602cc4340abb96ef568ae1fda403c90ebeb9",
+      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52478929070",
+      "changes": [
+        "glibc-2.44 2.44-r39 → 2.44-r40"
+      ]
+    },
     {
       "published_at": "2026-12-29T06:19:50Z",
       "digest": "sha256:d7434fe3aefdf89acc02d5a0d7920992ecaa3e63688d58f4dcebdf2a4ce5fc76",
@@ -45,34 +53,13 @@
       "changes": [
         "glibc-2.44 2.44-r38 → 2.44-r39"
       ]
-    },
-    {
-      "published_at": "2026-12-19T21:46:23Z",
-      "digest": "sha256:144147a6b547598c8f6dbd661415a3058e22b8a7c42cd411b340b24a12756d94",
-      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229",
-      "changes": [
-        "wolfi Java package 11.0.33.1-r0 → 11.0.33.1-r1",
-        "added PQC-MLDSA 1-r0",
-        "added PQC-MLKEM 1-r0",
-        "added PQC-RFC-10024 1-r0",
-        "added PQC-SLHDSA 1-r0",
-        "ca-certificates 20261020-r1 → 20261118-r0",
-        "glibc-2.44 2.44-r31 → 2.44-r38",
-        "libffi 3.8.2-r0 → 3.8.3-r0",
-        "libjpeg-turbo 3.2.1-r1 → 3.2.2-r0",
-        "openssl 3.6.5-r7 → 3.6.5-r10",
-        "openssl-4.0 4.0.3-r8 → 4.0.4-r6",
-        "openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1",
-        "ttf-dejavu 2.37-r10 → 2.37-r11",
-        "and 2 more package changes"
-      ]
     }
   ],
   "source_commit": "8404542c8c9d0df7eedb7e511f2a02c17585a8b2",
   "source_repo": "https://github.com/openjdk/jdk11u",
-  "inputs_digest": "sha256:326516799e6fd0cb9f185ee86826cd9815a4dbe18f101bfc5ef86a687e9bdd3f",
+  "inputs_digest": "sha256:11ac72e57365f0901c6fbe9a86367711841c2fd59203d7cb3e516652b1d34981",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 52460051070,
+  "gate_run_id": 52478929070,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -91,11 +78,11 @@
   "upstream_latest_ga_date": "2026-11-17T20:18:01Z",
   "behind_upstream": false,
   "revision": "5ab4c2ecd59231575fb5a6e144f04dc44de14b51",
-  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52460051070",
-  "built_at": "2026-12-29T05:59:40Z",
-  "published_at": "2026-12-29T06:19:50Z",
-  "latency_hours": 994,
-  "checked_at": "2026-12-29T06:19:50Z",
+  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52478929070",
+  "built_at": "2026-12-29T08:15:10Z",
+  "published_at": "2026-12-29T08:25:56Z",
+  "latency_hours": 996.1,
+  "checked_at": "2026-12-29T08:25:56Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
@@ -109,12 +96,12 @@
       "fontconfig-config=2.19.0-r0",
       "freetype=2.15.0-r0",
       "giflib=6.1.3-r5",
-      "glibc-2.44=2.44-r39",
-      "glibc-2.44-locale-posix=2.44-r39",
+      "glibc-2.44=2.44-r40",
+      "glibc-2.44-locale-posix=2.44-r40",
       "java-cacerts=20261118-r0",
       "java-common-jre=0.2-r5",
       "lcms2=2.20-r2",
-      "ld-linux-2.44=2.44-r39",
+      "ld-linux-2.44=2.44-r40",
       "libbrotlicommon1=1.2.1-r4",
       "libbrotlidec1=1.2.1-r4",
       "libbrotlienc1=1.2.1-r4",
@@ -169,12 +156,12 @@
       "fontconfig-config=2.19.0-r0",
       "freetype=2.15.0-r0",
       "giflib=6.1.3-r5",
-      "glibc-2.44=2.44-r39",
-      "glibc-2.44-locale-posix=2.44-r39",
+      "glibc-2.44=2.44-r40",
+      "glibc-2.44-locale-posix=2.44-r40",
       "java-cacerts=20261118-r0",
       "java-common-jre=0.2-r5",
       "lcms2=2.20-r2",
-      "ld-linux-2.44=2.44-r39",
+      "ld-linux-2.44=2.44-r40",
       "libbrotlicommon1=1.2.1-r4",
       "libbrotlidec1=1.2.1-r4",
       "libbrotlienc1=1.2.1-r4",
