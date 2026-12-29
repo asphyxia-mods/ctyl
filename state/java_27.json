@@ -1,9 +1,9 @@
 {
   "line": 27,
   "tag": "java_27",
-  "digest": "sha256:11039a119b3f37e95c1bc1d33c725f343c60a25c342622d361020821a8b35043",
+  "digest": "sha256:dcef1bec070fddbfc942ba5daf00fb870a9ad0d10cc7fce991e23fa0205c5438",
   "immutable_tags": [
-    "java_27-wolfi-27.0.1.1-r3-11039a119b3f"
+    "java_27-wolfi-27.0.1.1-r3-dcef1bec070f"
   ],
   "distribution": "wolfi",
   "distribution_version": "27.0.1.1-r3",
@@ -14,6 +14,14 @@
     "Java runtime/source unchanged"
   ],
   "changelog": [
+    {
+      "published_at": "2026-12-29T06:19:53Z",
+      "digest": "sha256:dcef1bec070fddbfc942ba5daf00fb870a9ad0d10cc7fce991e23fa0205c5438",
+      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52460051070",
+      "changes": [
+        "fontconfig 2.18.4-r0 → 2.19.0-r0"
+      ]
+    },
     {
       "published_at": "2026-12-29T02:26:36Z",
       "digest": "sha256:11039a119b3f37e95c1bc1d33c725f343c60a25c342622d361020821a8b35043",
@@ -45,33 +53,13 @@
       "changes": [
         "wolfi Java package 27.0.1.1-r2 → 27.0.1.1-r3"
       ]
-    },
-    {
-      "published_at": "2026-12-19T21:46:47Z",
-      "digest": "sha256:80a6cce9290dd58545e01ebc60f58e58c87c5849c3b04be66392145fd1116724",
-      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/50542024229",
-      "changes": [
-        "added PQC-MLDSA 1-r0",
-        "added PQC-MLKEM 1-r0",
-        "added PQC-RFC-10024 1-r0",
-        "added PQC-SLHDSA 1-r0",
-        "ca-certificates 20261020-r1 → 20261118-r0",
-        "glibc-2.44 2.44-r31 → 2.44-r38",
-        "libffi 3.8.2-r0 → 3.8.3-r0",
-        "libjpeg-turbo 3.2.1-r1 → 3.2.2-r0",
-        "openssl 3.6.5-r7 → 3.6.5-r10",
-        "openssl-4.0 4.0.3-r8 → 4.0.4-r6",
-        "openssl-provider-legacy-allowed 4.1.0-r1 → 4.1.1-r1",
-        "ttf-dejavu 2.37-r10 → 2.37-r11",
-        "and 2 more package changes"
-      ]
     }
   ],
   "source_commit": "03d8fb0da157ce832839b05c99f2c9f78de25cb8",
   "source_repo": "https://github.com/openjdk/jdk27u",
-  "inputs_digest": "sha256:70267569ea1779d429181420d3c5292a3f730f5569c64313b0641d7246dff28a",
+  "inputs_digest": "sha256:456fab529c6d703dc0f44a605feb5cfe43d0f1f98875105809e3fa01c07182e8",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 52430831392,
+  "gate_run_id": 52460051070,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -90,11 +78,11 @@
   "upstream_latest_ga_date": "2026-11-17T17:57:13Z",
   "behind_upstream": false,
   "revision": "5ab4c2ecd59231575fb5a6e144f04dc44de14b51",
-  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52430831392",
-  "built_at": "2026-12-29T02:14:00Z",
-  "published_at": "2026-12-29T02:26:36Z",
-  "latency_hours": 992.5,
-  "checked_at": "2026-12-29T02:26:36Z",
+  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52460051070",
+  "built_at": "2026-12-29T05:59:49Z",
+  "published_at": "2026-12-29T06:19:53Z",
+  "latency_hours": 996.4,
+  "checked_at": "2026-12-29T06:19:53Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
@@ -105,7 +93,7 @@
       "ca-certificates=20261118-r0",
       "ca-certificates-bundle=20261118-r0",
       "ctyl-launch=0.1.0-r0",
-      "fontconfig-config=2.18.4-r0",
+      "fontconfig-config=2.19.0-r0",
       "freetype=2.15.0-r0",
       "giflib=6.1.3-r5",
       "glibc-2.44=2.44-r39",
@@ -119,7 +107,7 @@
       "libbz2-1=1.0.8-r31",
       "libexpat1=2.11.0-r0",
       "libffi=3.8.3-r0",
-      "libfontconfig1=2.18.4-r0",
+      "libfontconfig1=2.19.0-r0",
       "libgcc=16.2.0-r5",
       "libjpeg-turbo=3.2.2-r0",
       "liblcms2-2=2.20-r2",
@@ -159,7 +147,7 @@
       "ca-certificates=20261118-r0",
       "ca-certificates-bundle=20261118-r0",
       "ctyl-launch=0.1.0-r0",
-      "fontconfig-config=2.18.4-r0",
+      "fontconfig-config=2.19.0-r0",
       "freetype=2.15.0-r0",
       "giflib=6.1.3-r5",
       "glibc-2.44=2.44-r39",
@@ -173,7 +161,7 @@
       "libbz2-1=1.0.8-r31",
       "libexpat1=2.11.0-r0",
       "libffi=3.8.3-r0",
-      "libfontconfig1=2.18.4-r0",
+      "libfontconfig1=2.19.0-r0",
       "libgcc=16.2.0-r5",
       "libjpeg-turbo=3.2.2-r0",
       "liblcms2-2=2.20-r2",
