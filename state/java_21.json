@@ -59,7 +59,7 @@
   "source_repo": "https://github.com/openjdk/jdk21u",
   "inputs_digest": "sha256:e4cb0ab45ee034fad6ea6e6ea780e9b24a4336836b7bf657017110c3d7522b57",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 52928908704,
+  "gate_run_id": 52957927071,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -82,7 +82,7 @@
   "built_at": "2026-12-31T08:14:31Z",
   "published_at": "2026-12-31T08:26:52Z",
   "latency_hours": 1088.5,
-  "checked_at": "2026-12-31T08:26:52Z",
+  "checked_at": "2026-12-31T11:57:24Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
