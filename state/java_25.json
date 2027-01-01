@@ -59,7 +59,7 @@
   "source_repo": "https://github.com/openjdk/jdk25u",
   "inputs_digest": "sha256:8ac7924b5264bd5a7ddf4e40719adb7be24d21fa25a52e1d1ccfe94858dd5ade",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 53061812898,
+  "gate_run_id": 53134688712,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -82,7 +82,7 @@
   "built_at": "2027-01-01T00:30:21Z",
   "published_at": "2027-01-01T00:41:22Z",
   "latency_hours": 1104.8,
-  "checked_at": "2027-01-01T00:41:22Z",
+  "checked_at": "2027-01-01T12:11:21Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
