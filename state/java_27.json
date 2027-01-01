@@ -1,9 +1,9 @@
 {
   "line": 27,
   "tag": "java_27",
-  "digest": "sha256:5daead6cb57a5a25f0ab1646422d493c9c86c06c5e04465612368961c570e7ec",
+  "digest": "sha256:06927bc5fb94969ff4c310fa194ba374ef9fe7a6afb7954de3d818d422531dbb",
   "immutable_tags": [
-    "java_27-wolfi-27.0.1.1-r3-5daead6cb57a"
+    "java_27-wolfi-27.0.1.1-r3-06927bc5fb94"
   ],
   "distribution": "wolfi",
   "distribution_version": "27.0.1.1-r3",
@@ -14,6 +14,14 @@
     "Java runtime/source unchanged"
   ],
   "changelog": [
+    {
+      "published_at": "2027-01-01T00:41:42Z",
+      "digest": "sha256:06927bc5fb94969ff4c310fa194ba374ef9fe7a6afb7954de3d818d422531dbb",
+      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/53061812898",
+      "changes": [
+        "gcc 16.2.0-r5 → 16.2.0-r6"
+      ]
+    },
     {
       "published_at": "2026-12-31T08:28:14Z",
       "digest": "sha256:5daead6cb57a5a25f0ab1646422d493c9c86c06c5e04465612368961c570e7ec",
@@ -45,21 +53,13 @@
       "changes": [
         "glibc-2.44 2.44-r39 → 2.44-r40"
       ]
-    },
-    {
-      "published_at": "2026-12-29T06:19:53Z",
-      "digest": "sha256:dcef1bec070fddbfc942ba5daf00fb870a9ad0d10cc7fce991e23fa0205c5438",
-      "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52460051070",
-      "changes": [
-        "fontconfig 2.18.4-r0 → 2.19.0-r0"
-      ]
     }
   ],
   "source_commit": "03d8fb0da157ce832839b05c99f2c9f78de25cb8",
   "source_repo": "https://github.com/openjdk/jdk27u",
-  "inputs_digest": "sha256:530e88d12131354faac73329f162d30671b1e329b5c56f4a7aedcde10f1202f2",
+  "inputs_digest": "sha256:37d022e9cc6366feee721e65f822c61298d5734dd3c9988ae4e6154ced1588d8",
   "policy_digest": "sha256:98b25ca5cba208c2534eb13b89cfcc72f688943c69fc2f3ab370abe2c3f698f2",
-  "gate_run_id": 52957927071,
+  "gate_run_id": 53061812898,
   "status": "verified",
   "promoted": true,
   "findings": [
@@ -78,11 +78,11 @@
   "upstream_latest_ga_date": "2026-11-17T17:57:13Z",
   "behind_upstream": false,
   "revision": "5ab4c2ecd59231575fb5a6e144f04dc44de14b51",
-  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/52928908704",
-  "built_at": "2026-12-31T08:15:37Z",
-  "published_at": "2026-12-31T08:28:14Z",
-  "latency_hours": 1046.5,
-  "checked_at": "2026-12-31T11:57:53Z",
+  "run_url": "https://github.com/asphyxia-mods/ctyl/actions/runs/53061812898",
+  "built_at": "2027-01-01T00:29:40Z",
+  "published_at": "2027-01-01T00:41:42Z",
+  "latency_hours": 1062.7,
+  "checked_at": "2027-01-01T00:41:42Z",
   "packages": {
     "aarch64": [
       "PQC-MLDSA=1-r0",
@@ -108,11 +108,11 @@
       "libexpat1=2.11.0-r0",
       "libffi=3.8.3-r0",
       "libfontconfig1=2.19.0-r0",
-      "libgcc=16.2.0-r5",
+      "libgcc=16.2.0-r6",
       "libjpeg-turbo=3.2.2-r0",
       "liblcms2-2=2.20-r2",
       "libpng16-16=1.6.59-r3",
-      "libstdc++=16.2.0-r5",
+      "libstdc++=16.2.0-r6",
       "libtasn1=4.21.0-r10",
       "libx11-6=1.8.14-r5",
       "libx11-data=1.8.14-r5",
@@ -162,11 +162,11 @@
       "libexpat1=2.11.0-r0",
       "libffi=3.8.3-r0",
       "libfontconfig1=2.19.0-r0",
-      "libgcc=16.2.0-r5",
+      "libgcc=16.2.0-r6",
       "libjpeg-turbo=3.2.2-r0",
       "liblcms2-2=2.20-r2",
       "libpng16-16=1.6.59-r3",
-      "libstdc++=16.2.0-r5",
+      "libstdc++=16.2.0-r6",
       "libtasn1=4.21.0-r10",
       "libx11-6=1.8.14-r5",
       "libx11-data=1.8.14-r5",
